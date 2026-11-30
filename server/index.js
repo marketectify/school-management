@@ -14,6 +14,7 @@ import { hashPassword, login, logout, publicUser, requireUser, loadAccess } from
 import { administrationRoutes } from './administration.js';
 import { allowed } from '../administration.js';
 import { verificationRoutes, validUsername } from './verification.js';
+import { recoverAdministrator } from './admin-recovery.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -279,6 +280,13 @@ try {
   process.exit(1);
 }
 await Promise.all([User.init(), Session.init(), ...Object.values(models).map(model => model.init())]);
+try {
+  const recovery=await recoverAdministrator({User,Session});
+  if(recovery.status==='reset')console.log('Administrator password reset completed. Remove ADMIN_PASSWORD_RESET_ONCE and redeploy.');
+  if(recovery.status==='already-applied')console.log('Administrator recovery was already applied. Remove ADMIN_PASSWORD_RESET_ONCE.');
+} catch(error) {
+  console.error('Administrator recovery failed ('+(error.code||error.name)+'). Check SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD and MongoDB transaction support.');
+}
 const port = process.env.PORT ?? 4000;
 export const server = app.listen(port);
 try {
