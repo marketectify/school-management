@@ -5,6 +5,8 @@ import './admin-masthead.css';
 import { delta } from './dashboard-metrics.jsx';
 import { DashboardIcon } from './dashboard-hero.jsx';
 import Spotlights from './spotlight.jsx';
+import AttendanceBreakdown from './attendance-breakdown.jsx';
+import { attendanceSummary } from './attendance-summary.js';
 
 const palette = ['#4059dc', '#126bce', '#24ba49', '#efb500', '#7714d9'];
 const number = value => Number(value || 0).toLocaleString();
@@ -187,9 +189,7 @@ export default function Dashboard({ user, counts, go, year, years, onYear, schoo
         {days.length ? <div className="erp-heat-scroll"><table className="erp-heat"><thead><tr><th>Class</th>{days.map(d=><th key={d}>{new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}</th>)}</tr></thead>
           <tbody>{groups.map(row=><tr key={row._id}><th>{row.name} · {row.section}</th>{days.map(d=>{const entries=attendance.filter(a=>a.date===d&&row.students.some(s=>s._id===a.studentId));const pct=ratio(entries.filter(valid).length,entries.length);return <td key={d}><button onClick={()=>go('attendance',false,{date:d,classId:row._id})} title={entries.length?pct+'% present':'No entries'} style={{background:entries.length?['#dce3fa','#adb9f0','#8394e7','#4059dc'][pct>=95?3:pct>=90?2:pct>=85?1:0]:'var(--line)'}}>{entries.length?pct+'%':'—'}</button></td>;})}</tr>)}</tbody></table></div> : <p className="muted">No attendance for this period.</p>}
         <div className="erp-legend">{['Below 85%','85–89%','90–94%','95% and above'].map((l,i)=><span key={l}><i style={{background:['#dce3fa','#adb9f0','#8394e7','#4059dc'][i]}}/>{l}</span>)}</div></Card>
-      <Card section="Attendance" title="Attendance Breakdown"><div className="erp-summary"><Ring value={ratio(attendance.filter(valid).length,attendance.length)} color="#18b833"/><div><strong className="big-number">{number(attendance.filter(valid).length)}</strong> / {number(attendance.length)}<p className="muted">Present or late</p></div></div>
-        <Stats items={['Present','Absent','On leave','Late'].map(status=>[status,attendance.filter(row=>row.status===status).length])}/>
-        <div className="erp-subhead">By class</div>{groups.map((group,i)=>{const entries=attendance.filter(row=>group.students.some(student=>student._id===row.studentId));return <Bar key={group._id} label={group.name} value={ratio(entries.filter(valid).length,entries.length)} color={palette[(i+2)%3]}/>;})}</Card>
+      <AttendanceBreakdown summary={attendanceSummary(todayAttendance, yesterdayAttendance)} />
       <Card section="Engagement" title="Weekly Communication Trend" wide footer={action('delivery','Delivery logs')}><strong className="big-number">{number(week.reduce((n,d)=>n+sum(deliveries.filter(row=>row.date===d),'delivered'),0))}</strong><p className="muted">Delivered in the last 7 days</p>
         <Plot type="area" label="Weekly communication trend" labels={week.map(d=>d.slice(5))} series={channels.map(name=>({name,values:week.map(d=>sum(deliveries.filter(row=>row.channel===name&&row.date===d),'delivered'))}))}/></Card>
       <Card section="Reach" title="Parent Engagement" footer={action('accounts','View accounts')}><Ring value={ratio(activeParents,parents.length)} label="Parents who sent a message"/>
