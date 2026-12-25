@@ -26,7 +26,7 @@ import './administration.css';
 import { allowed } from '../administration.js';
 import { Modal } from './admin-ui.jsx';
 import { FieldForm, SettingsContext } from './screens/kit.jsx';
-import { settingsForms } from '../modules/index.js';
+import { screens, settingsForms } from '../modules/index.js';
 import { LockScreen, SiteShell, Words } from './screens/shell.jsx';
 import { applyPreferences, readPreferences } from './screens/preferences.js';
 import { setDialCode } from './screens/hr.jsx';
@@ -206,6 +206,16 @@ function SchoolCrest() {
 // The open page is kept in the address, so refresh and the back button work.
 const pageFromAddress = () => { if (!location.hash) { const first = readPreferences().landing; if (first && !sessionStorage.getItem('school-opened')) { sessionStorage.setItem('school-opened', '1'); return first; } } const key = decodeURIComponent(location.hash.replace(/^#\/?/, '')); return /^[\w/-]{1,60}$/.test(key) && !key.startsWith('person/') && key !== 'module-info' ? key : 'dashboard'; };
 
+// Dashboard buttons open the full page of a module. A button that carries its own filter keeps the filtered list.
+function fullPage(user, key, add, target) {
+  if (target && Object.keys(target).some(name => !['label', 'navId'].includes(name) && target[name])) return key;
+  const family = ['student', 'parent'].includes(user.role);
+  const page = { attendance: family ? 'attendance-history' : 'student-attendance', results: add ? 'marks-entry' : 'exam-results', payments: family ? 'my-fees' : 'fee-collection', fees: family ? 'my-fees' : 'due-reports', admissions: 'admissions', homework: 'homework', library: 'library-books', timetable: user.role === 'teacher' ? 'teacher-timetable' : 'class-timetable', loans: 'return-books', transport: 'routes', exams: 'exams', announcements: 'announcements', invoices: 'invoices', submissions: family ? '' : 'homework-check' }[key];
+  const screen = page && screens[page];
+  if (!screen || (screen.adminOnly && user.role !== 'admin') || (screen.roles && !screen.roles.includes(user.role))) return key;
+  return 's/' + page;
+}
+
 function Workspace({ user, onLogout, onUserChange }) {
   const dashboard = useData('dashboard');
   const [view, setView] = useState(() => ({ key: pageFromAddress(), revision: 0 }));
@@ -251,7 +261,8 @@ function Workspace({ user, onLogout, onUserChange }) {
     }, () => { if (active) setYears([]); });
     return () => { active = false; };
   }, [school,refresh]);
-  function go(key, add = false, target) {
+  function go(name, add = false, target) {
+    const key = fullPage(user, name, add, target);
     setView(previous => ({ key, add, target, revision: previous.revision + 1 }));
     if (key !== 'module-info' && !key.startsWith('person/') && pageFromAddress() !== key) history.pushState(null, '', key === 'dashboard' ? location.pathname : '#/' + key);
     setNav(false);

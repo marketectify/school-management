@@ -1,3 +1,4 @@
+import { useSettings } from './screens/kit.jsx';
 import React, {useEffect,useState} from 'react';
 import {api} from './api.js';
 import {DashboardIcon,HeroAvatar} from './dashboard-hero.jsx';
@@ -19,7 +20,8 @@ const within=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000);
 const sum=(rows,key)=>rows.reduce((n,row)=>n+(Number(row[key])||0),0);
 const percent=(n,d)=>d?Math.round(n/d*100):null;
 const show=value=>value==null?'—':value+'%';
-const money=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,minimumFractionDigits:0}).format(value);
+let currency='Rs';
+const money=value=>currency+' '+new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value);
 const grade=value=>value>=90?'A+':value>=80?'A':value>=70?'B':value>=60?'C':value>=50?'D':'F';
 const present=row=>row.status==='Present'||row.status==='Late';
 const tones=['green','gold','blue','purple','sky','pink'];
@@ -37,6 +39,7 @@ function download(name, rows) {
 }
 
 export default function ParentDashboard({user,year,go}) {
+  currency=useSettings().localization?.currency??'Rs';
   const [data,setData]=useState(null),[selected,select]=useState(''),[error,setError]=useState(''),[revision,reload]=useState(0);
   const [dialog,setDialog]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
   const [clock,setClock]=useState(()=>Date.now());
