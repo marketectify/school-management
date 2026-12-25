@@ -13,11 +13,11 @@ export const sections = [
     ["Users",[["Users","accounts"],["Roles & Permissions","roles"],["Delete Account Request","deletion-requests"]],"userMinus"]
   ]],
   ["Academic", [
-    ["Classes & Sections",[["Classes","classes"],["Classrooms"],["Sections","classes"],["Class Routine","timetable"],["Class Schedule","timetable"],["Academic Calendar","calendar"]],"classroom"],
-    ["Subjects & Curriculum",[["Subjects","subjects"],["Curriculum"],["Syllabus Tracking"]],"book"],
-    ["Timetable",[["Class Timetable","timetable"],["Teacher Timetable","timetable"]],"calendar"],
-    ["Learning",[["Lesson Planning"],["Study Materials","files"],["Homework","homework"]],"book"],
-    ["Examination",[["Exams","exams"],["Exam Types"],["Schedule Exam","exams+"],["Admit Card"],["Marks Entry","results+"],["Grade Setup"],["Exam Attendance"],["Exam Results","results"],["Report Cards"],["Performance Analytics"],["Subject Performance"],["Progress Reports"],["Ranking System"]],"certificate"]
+    ["Classes & Sections",[["Classes","classes"],["Classrooms","s/classrooms"],["Sections","s/sections"],["Class Routine","s/class-routine"],["Class Schedule","s/class-schedule"],["Academic Calendar","s/academic-calendar"]],"classroom"],
+    ["Subjects & Curriculum",[["Subjects","subjects"],["Curriculum","s/curriculum"],["Syllabus Tracking","s/syllabus-tracking"]],"book"],
+    ["Timetable",[["Class Timetable","s/class-timetable"],["Teacher Timetable","s/teacher-timetable"]],"calendar"],
+    ["Learning",[["Lesson Planning","s/lesson-planning"],["Study Materials","s/study-materials"],["Homework","s/homework"],["Homework Checking","s/homework-check"]],"book"],
+    ["Examination",[["Exams","s/exams"],["Exam Types","s/exam-types"],["Schedule Exam","s/schedule-exam"],["Admit Card","s/admit-card"],["Marks Entry","s/marks-entry"],["Grade Setup","s/grade-setup"],["Exam Attendance","s/exam-attendance"],["Exam Results","s/exam-results"],["Report Cards","s/report-cards"],["Performance Analytics","s/performance-analytics"],["Subject Performance","s/subject-performance"],["Progress Reports","s/progress-reports"],["Ranking System","s/ranking"]],"certificate"]
   ]],
   ["HRM", [
     ["HR & Payroll",[["Employee Payroll"],["Salary Structure"],["Payslips"],["Leave Policies"],["Attendance Rules"]],"briefcase"],
@@ -60,7 +60,7 @@ export const sections = [
   ["Settings", [
     ["General",[["School Profile","set/school-profile"],["Academic Year","#year"],["Preferences","#layouts"]],"settings"],
     ["Account & Security",[["Profile","profile"],["Security"],["OTP"],["Social Authentication"],["Session Management"],["Login Activity"],["Activity Logs","activity"]],"lock"],
-    ["Academic",[["School Settings"],["Class Settings"],["Subject Settings"],["Grading Rules"],["Academic Settings"],["Religion"],["Section Settings"],["Timetable Settings"],["Exam Settings"]],"cap"],
+    ["Academic",[["School Settings"],["Class Settings"],["Subject Settings"],["Grading Rules"],["Academic Settings"],["Religion"],["Section Settings"],["Timetable Settings"],["Exam Settings","set/exam-settings"]],"cap"],
     ["Financial Settings",[["Payment Settings"],["Payment Gateways"],["Tax Rates"],["Invoice Settings"],["Fee Rules"],["Discount Rules"]],"wallet"],
     ["Communication",[["Email Settings"],["Email Templates"],["SMS Settings"],["OTP"],["GDPR Cookies"]],"mail"],
     ["Localization",[["Language"],["Localization","set/localization"],["Prefixes"]],"globe"],

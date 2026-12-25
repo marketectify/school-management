@@ -1,7 +1,8 @@
 import { f } from './dsl.js';
 import people from './people.js';
 import settings from './settings.js';
-export const packs = [settings, people];
+import academic from './academic.js';
+export const packs = [settings, people, academic];
 
 export const screens = Object.assign({}, ...packs.map(pack => pack.screens));
 export const settingsForms = Object.assign({}, ...packs.map(pack => pack.settings ?? {}));
