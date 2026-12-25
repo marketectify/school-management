@@ -5,6 +5,7 @@ import './admin-masthead.css';
 import { delta } from './dashboard-metrics.jsx';
 import { DashboardIcon } from './dashboard-hero.jsx';
 import Spotlights from './spotlight.jsx';
+import { useSettings } from './screens/kit.jsx';
 
 const palette = ['#4059dc', '#126bce', '#24ba49', '#efb500', '#7714d9'];
 const number = value => Number(value || 0).toLocaleString();
@@ -74,7 +75,9 @@ function Polar({ values, months }) {
     })}</svg><div className="erp-legend vertical">{months.map((m,i)=><span key={m}><i style={{background:palette[0],opacity:.24+i*.055}}/>{m}</span>)}</div></div>;
 }
 
+const Waiting = React.lazy(() => import('./screens/waiting.jsx'));
 export default function Dashboard({ user, counts, go, year, years, onYear, schoolName, refresh }) {
+  const currency=useSettings().localization?.currency??'Rs';
   const [data,setData]=useState(null);
   const [error,setError]=useState('');
   const [period,setPeriod]=useState('all');
@@ -144,7 +147,7 @@ export default function Dashboard({ user, counts, go, year, years, onYear, schoo
   const metrics=[
     ["Today's Attendance",todayAttendance.length?ratio(todayAttendance.filter(valid).length,todayAttendance.length)+'%':'—','attendance','check',delta(attendanceDelta,0,'Attendance compared with yesterday',{unit:'%'})],
     ['New Admissions',number(newAdmissions),'admissions','users',delta(newAdmissions,priorAdmissions,'Admissions today compared with yesterday')],
-    ['Fees Today',Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:feesToday>=10000?'compact':'standard',maximumFractionDigits:feesToday>=10000?1:2,minimumFractionDigits:0}).format(feesToday),'payments','money',amountChange],
+    ['Fees Today',currency+' '+Intl.NumberFormat('en-US',{notation:feesToday>=10000?'compact':'standard',maximumFractionDigits:feesToday>=10000?1:2,minimumFractionDigits:0}).format(feesToday),'payments','money',amountChange],
     ['Upcoming Exams',String(upcomingExams.length).padStart(2,'0'),'exams','certificate',daysToExam===null?null:{direction:'time',tone:'bad',text:daysToExam===0?'Today':daysToExam+'d',title:'Time until the next exam'}],
   ];
   const exportCSV=()=>{
@@ -175,6 +178,7 @@ export default function Dashboard({ user, counts, go, year, years, onYear, schoo
         <strong>{value}</strong><small>{label}</small>
       </button>)}</div>
     </section>
+    <React.Suspense fallback={null}><Waiting go={go} user={user} /></React.Suspense>
     <div className="erp-grid">
       <Spotlights teachers={data.teachers ?? []} students={students} scores={scores} groups={groups} go={go} />
       <Card section="Capacity" title="Class-Wise Distribution" footer={action('classes','View classes')}><strong className="big-number">{number(students.length)}</strong><p className="muted">Total students enrolled</p>

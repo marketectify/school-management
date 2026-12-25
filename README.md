@@ -19,7 +19,7 @@ The React app calls `GET /api/auth/me` on load to restore the current session. L
 
 On success, the server creates a 32-byte random opaque token. The browser receives it in an HttpOnly, SameSite=Strict cookie, and MongoDB stores its SHA-256 digest and expiration timestamp. Sessions expire after eight hours. Protected routes hash the cookie value, check for an unexpired session and load the current account. Logout deletes the corresponding session and clears the cookie. The browser keeps the signed-in user summary in React state and relies on the cookie for credentials.
 
-Administrators manage records and create accounts. Teachers can manage homework, attendance and results and read academic records across the school. Students and parents have read-only views scoped to their linked students and classes. This version has one school.
+Administrators manage records and create accounts. Teachers can manage homework, attendance and results and read academic records across the school. Students and parents have read-only views scoped to their linked students and classes. Administrators can switch between schools.
 
 ## Implemented modules
 
@@ -30,7 +30,13 @@ Administrators manage records and create accounts. Teachers can manage homework,
 - Library catalog, transport routes, hostel room directory and announcements.
 - Record search, status filters, sorting, student card/table layouts and CSV exports.
 
-The current release covers these workflows. Preskool's full ERP scope additionally includes advanced admissions and promotion, payroll, report cards, library lending, hostel and transport assignments, finance reconciliation, online payments, messaging, live tracking, AI, multi-school, and additional campus and administration modules.
+The menu's 367 entries all open a working page. `modules/` holds one file for each part of the software (fields, permissions, pages, settings), `client/screens/` the pages, `server/actions/` and `server/effects.js` the rules. `modules/dsl.js` explains the field notation.
+
+Outside services are optional: SMTP for email, Google for sign in. WhatsApp and SMS open in the user's own app. Insight pages use fixed rules on the school's records.
+
+## Tests
+
+`npm test`, then with MongoDB running: `node tests/menu.mjs`, `tests/data-safety.mjs`, `tests/api.mjs`, `tests/flows.mjs` and `tests/pages.mjs`. GitHub runs all of them on every pull request.
 
 ## API
 
