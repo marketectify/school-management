@@ -32,7 +32,7 @@ const moneyKeys = /^(amount|fee|price|cost|salary|basic|allowances|deductions|bo
 export const isMoney = field => field.type === 'number' && moneyKeys.test(field.key);
 export const canWrite = (user, key, action = 'create') => {
   const definition = catalog[key];
-  if (!definition || definition.system || !allowed(user, key, action)) return false;
+  if (!definition || definition.system || (definition.fixed && action === 'edit') || !allowed(user, key, action)) return false;
   if (definition.personal || user.role === 'admin') return true;
   if (user.role === 'teacher') return Boolean(definition.teacherWrite || definition.teacher === 'write');
   return Boolean(definition.familyWrite) && action === 'create';

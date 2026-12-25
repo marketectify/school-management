@@ -12,7 +12,7 @@ import { catalog, roles } from '../catalog.js';
 import { connect, models, Session, User } from './db.js';
 import { Attachment, platformRoutes, Setting } from './platform.js';
 import { readFields, updateOf } from './records.js';
-import { after, before } from './effects.js';
+import { after, before, removed as cleared } from './effects.js';
 import { hashPassword, login, logout, publicUser, requireUser, loadAccess } from './auth.js';
 import { administrationRoutes } from './administration.js';
 import { allowed } from '../administration.js';
@@ -264,6 +264,7 @@ app.delete('/api/records/:collection/:id', async (req, res) => {
   const files = catalog[key].fields.filter(field => field.type === 'file' && removed[field.key]).map(field => removed[field.key].split('|')[0]).filter(mongoose.isObjectIdOrHexString);
   if (files.length) await Attachment.deleteMany({ _id: { $in: files }, collectionKey: key });
   await logged(req, catalog[key].label + ': ' + (removed.name ?? 'record') + ' deleted');
+  await cleared[key]?.(removed);
   res.sendStatus(204);
 });
 

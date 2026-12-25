@@ -30,14 +30,14 @@ export const sections = [
     ["Accounts",[["Expenses","s/expenses"],["Expense Category","s/expense-categories"],["Income","s/income"],["Ledger","s/ledger"],["Financial Reports","s/financial-reports"],["Tax Reports","s/tax-reports"]],"bank"]
   ]],
   ["Campus Operations", [
-    ["Library",[["Books","library"],["Categories"],["Issue Books","loans+"],["Return Books","loans"],["Members"],["Reports"],["Reservations","loans~Reserved"]],"library"],
-    ["Transport",[["Routes","transport"],["Pickup Points"],["Vehicles"],["Drivers"],["Assign Vehicle"],["Assign Students"],["GPS Tracking"],["Route Scheduling"],["Fleet Logs","fleet"]],"bus"],
-    ["Sports",[["Sports"],["Players"]],"ball"],
-    ["Hostel",[["Hostel List","hostel"],["Hostel Rooms","hostel"],["Room Types"],["Allocation"],["Fees"],["Wardens"],["Visitor Log"]],"house"],
-    ["Cafeteria",[["Menu Management"],["Meal Plans"],["Orders"],["Billing"]],"food"],
-    ["Assets",[["Assets"],["Asset Allocation"],["Asset Maintenance"],["Stock Management"]],"package"],
-    ["Security",[["Gate Entry"],["Exit Pass"],["Staff Entry"],["Visitor Verification"],["Visitor Log"],["Gate Pass"],["Appointment Requests"]],"shield"],
-    ["Medical",[["Sick Room Log"],["Medical Visits"],["Health Alerts"]],"medical"]
+    ["Library",[["Books","s/library-books"],["Categories","s/library-categories"],["Issue Books","s/issue-books"],["Return Books","s/return-books"],["Members","s/library-members"],["Reports","s/library-reports"],["Reservations","s/reservations"]],"library"],
+    ["Transport",[["Routes","s/routes"],["Pickup Points","s/pickup-points"],["Vehicles","s/vehicles"],["Drivers","s/drivers"],["Assign Vehicle","s/assign-vehicle"],["Assign Students","s/assign-students"],["GPS Tracking","s/gps"],["Route Scheduling","s/route-scheduling"],["Transport Fees","s/transport-fees"],["Fleet Logs","fleet"]],"bus"],
+    ["Sports",[["Sports","s/sports"],["Players","s/players"]],"ball"],
+    ["Hostel",[["Hostel List","s/hostels"],["Hostel Rooms","s/hostel-rooms"],["Room Types","s/room-types"],["Allocation","s/room-allocation"],["Fees","s/hostel-fees"],["Wardens","s/wardens"],["Visitor Log","s/hostel-visitors"]],"house"],
+    ["Cafeteria",[["Menu Management","s/cafeteria-menu"],["Meal Plans","s/meal-plans"],["Orders","s/cafeteria-orders"],["Billing","s/cafeteria-billing"]],"food"],
+    ["Assets",[["Assets","s/assets"],["Asset Allocation","s/asset-allocation"],["Asset Maintenance","s/asset-maintenance"],["Stock Management","s/stock"]],"package"],
+    ["Security",[["Gate Entry","s/gate-entry"],["Exit Pass","s/exit-pass"],["Staff Entry","s/staff-entry"],["Visitor Verification","s/visitor-verification"],["Visitor Log","s/visitor-log"],["Gate Pass","s/gate-pass"],["Appointment Requests","s/appointments"]],"shield"],
+    ["Medical",[["Sick Room Log","s/sick-room"],["Medical Visits","s/medical-visits"],["Health Alerts","s/health-alerts"]],"medical"]
   ]],
   ["Communication", [
     ["Broadcast",[["Announcements","announcements"],["Notice Board","announcements"],["Broadcast Scheduler"]],"megaphone"],
@@ -60,7 +60,7 @@ export const sections = [
   ["Settings", [
     ["General",[["School Profile","set/school-profile"],["Academic Year","#year"],["Preferences","#layouts"]],"settings"],
     ["Account & Security",[["Profile","profile"],["Security"],["OTP"],["Social Authentication"],["Session Management"],["Login Activity"],["Activity Logs","activity"]],"lock"],
-    ["Academic",[["School Settings"],["Class Settings"],["Subject Settings"],["Grading Rules"],["Academic Settings"],["Religion"],["Section Settings"],["Timetable Settings"],["Exam Settings","set/exam-settings"]],"cap"],
+    ["Academic",[["School Settings"],["Class Settings"],["Subject Settings"],["Grading Rules"],["Academic Settings"],["Religion"],["Section Settings"],["Library Settings","set/library-settings"],["Timetable Settings"],["Exam Settings","set/exam-settings"]],"cap"],
     ["Financial Settings",[["Payment Settings","set/payment-settings"],["Payment Gateways"],["Tax Rates","s/tax-rates"],["Invoice Settings","set/invoice-settings"],["Fee Rules","s/fee-rules"],["Discount Rules","s/discount-rules"]],"wallet"],
     ["Communication",[["Email Settings"],["Email Templates"],["SMS Settings"],["OTP"],["GDPR Cookies"]],"mail"],
     ["Localization",[["Language"],["Localization","set/localization"],["Prefixes"]],"globe"],
