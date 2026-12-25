@@ -301,7 +301,7 @@ app.use((err, _req, res, _next) => {
   if (['ValidationError', 'CastError'].includes(err.name)) {
     return res.status(400).json({ message: err.message });
   }
-  if (err.status >= 400 && err.status < 500) {
+  if ((err.status >= 400 && err.status < 500) || [502, 503].includes(err.status)) {
     return res.status(err.status).json({ message: err.status === 400 && err.type ? 'Invalid JSON request.' : err.message });
   }
   console.error(err.name);
