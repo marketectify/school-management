@@ -25,9 +25,9 @@ export const sections = [
     ["Attendance",[["Student Attendance","s/student-attendance"],["Teacher Attendance","s/teacher-attendance"],["My Attendance & Leave","s/my-work"],["Staff Attendance","s/staff-attendance"],["Biometric / RFID","s/biometric"],["Leave List","s/leave-list"]],"clipboard"]
   ]],
   ["Finance & Accounts", [
-    ["Fees",[["Fee Structure"],["Fees Assign","fees+"],["Fee Collection","payments"],["Fees Type (Fee Categories)"],["Fee Groups"],["Fine Management"],["Scholarships"],["Due Reports","fees"],["Receipts","payments"]],"wallet"],
-    ["Billing",[["Invoices","invoices"],["Invoice Details","invoices"],["Bank Transactions"],["Online Payments"],["Payment History","payments"],["Refunds"]],"receipt"],
-    ["Accounts",[["Expenses"],["Expense Category"],["Income"],["Ledger"],["Financial Reports"],["Tax Reports"]],"bank"]
+    ["Fees",[["Fee Structure","s/fee-structure"],["Fees Assign","s/fees-assign"],["Fee Collection","s/fee-collection"],["Fees & Payments","s/my-fees"],["Fees Type (Fee Categories)","s/fee-categories"],["Fee Groups","s/fee-groups"],["Fine Management","s/fines"],["Scholarships","s/scholarships"],["Due Reports","s/due-reports"],["Receipts","s/receipts"]],"wallet"],
+    ["Billing",[["Invoices","s/invoices"],["Invoice Details","s/invoice-details"],["Bank Transactions","s/bank-transactions"],["Online Payments","s/online-payments"],["Payment History","s/payment-history"],["Refunds","s/refunds"]],"receipt"],
+    ["Accounts",[["Expenses","s/expenses"],["Expense Category","s/expense-categories"],["Income","s/income"],["Ledger","s/ledger"],["Financial Reports","s/financial-reports"],["Tax Reports","s/tax-reports"]],"bank"]
   ]],
   ["Campus Operations", [
     ["Library",[["Books","library"],["Categories"],["Issue Books","loans+"],["Return Books","loans"],["Members"],["Reports"],["Reservations","loans~Reserved"]],"library"],
@@ -61,7 +61,7 @@ export const sections = [
     ["General",[["School Profile","set/school-profile"],["Academic Year","#year"],["Preferences","#layouts"]],"settings"],
     ["Account & Security",[["Profile","profile"],["Security"],["OTP"],["Social Authentication"],["Session Management"],["Login Activity"],["Activity Logs","activity"]],"lock"],
     ["Academic",[["School Settings"],["Class Settings"],["Subject Settings"],["Grading Rules"],["Academic Settings"],["Religion"],["Section Settings"],["Timetable Settings"],["Exam Settings","set/exam-settings"]],"cap"],
-    ["Financial Settings",[["Payment Settings"],["Payment Gateways"],["Tax Rates"],["Invoice Settings"],["Fee Rules"],["Discount Rules"]],"wallet"],
+    ["Financial Settings",[["Payment Settings","set/payment-settings"],["Payment Gateways"],["Tax Rates","s/tax-rates"],["Invoice Settings","set/invoice-settings"],["Fee Rules","s/fee-rules"],["Discount Rules","s/discount-rules"]],"wallet"],
     ["Communication",[["Email Settings"],["Email Templates"],["SMS Settings"],["OTP"],["GDPR Cookies"]],"mail"],
     ["Localization",[["Language"],["Localization","set/localization"],["Prefixes"]],"globe"],
     ["Integrations",[["Connected Apps"],["API Keys"],["Webhooks"]],"plug"],

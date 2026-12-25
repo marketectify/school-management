@@ -26,7 +26,20 @@ function Payslip({ record, settings, close }) {
   return <PrintSheet title={'Payslip: ' + record.name} close={close}><Letterhead title="Payslip" number={record.month} /><Lines rows={[['Employee', record.name], ['Month', record.month], ['Status', record.status], ['Paid on', record.paidOn && showDay(record.paidOn, settings)], ['Paid by', record.method]]} />
     <table><thead><tr><th>Earnings</th><th>Amount</th><th>Deductions</th><th>Amount</th></tr></thead><tbody>{earned.map((row, index) => <tr key={row[0]}><td>{row[0]}</td><td>{money(row[1])}</td><td>{cut[index]?.[0]}</td><td>{cut[index] && money(cut[index][1])}</td></tr>)}<tr><th>Total earned</th><th>{money(earned.reduce((t, row) => t + (row[1] || 0), 0))}</th><th>Total cut</th><th>{money(cut.reduce((t, row) => t + (row[1] || 0), 0))}</th></tr></tbody></table><p className="sx-total">Net salary: <strong>{money(record.net)}</strong></p><Signatures names={['Accounts', 'Employee']} /></PrintSheet>;
 }
+function Receipt({ record, store, settings, close }) {
+  const rows = record.payments, fee = id => store.find('fees', id), student = store.find('students', fee(rows[0]?.feeId)?.studentId), options = settings['invoice-settings'] ?? {}; const total = rows.reduce((t, row) => t + row.amount, 0);
+  const left = student ? store.list('fees').filter(row => row.studentId === student._id).reduce((t, row) => t + Math.max(0, row.amount - (row.discount ?? 0) - store.list('payments').filter(item => item.feeId === row._id).reduce((n, item) => n + item.amount, 0)), 0) : 0;
+  return <PrintSheet title="Receipt" close={close}><Letterhead title="Fee receipt" number={(options.receiptPrefix ?? 'REC-') + rows[0]._id.slice(-6).toUpperCase()} /><Lines rows={[['Student', student?.name], ['Admission no', student?.admission], ['Guardian', student?.guardian], ['Date', showDay(rows[0].date, settings)], ['Paid by', rows[0].method], ['Reference', rows[0].reference], ['Received by', rows[0].receivedBy]]} />
+    <table><thead><tr><th>Fee</th><th>Amount paid</th></tr></thead><tbody>{rows.map(row => <tr key={row._id}><td>{fee(row.feeId)?.name}</td><td>{showMoney(row.amount, settings)}</td></tr>)}<tr><th>Total</th><th>{showMoney(total, settings)}</th></tr></tbody></table><p className="sx-total">Still due: <strong>{showMoney(left, settings)}</strong></p>{options.footer && <p>{options.footer}</p>}<Signatures names={['Cashier', 'Parent']} /></PrintSheet>;
+}
+function Invoice({ record, store, settings, close }) {
+  const options = settings['invoice-settings'] ?? {}, student = store.find('students', record.studentId); const items = record.items?.length ? record.items : [{ name: record.name, quantity: 1, amount: record.amount }];
+  return <PrintSheet title={record.name} close={close}><Letterhead title="Invoice" number={(options.prefix ?? 'INV-') + record._id.slice(-6).toUpperCase()} />{options.header && <p>{options.header}</p>}<Lines rows={[['Student', student?.name], ['Admission no', student?.admission], ['Guardian', student?.guardian], ['Due date', showDay(record.due, settings)], ['Status', record.status]]} />
+    <table><thead><tr><th>Item</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{items.map((item, index) => <tr key={index}><td>{item.name}</td><td>{item.quantity}</td><td>{showMoney(item.amount, settings)}</td><td>{showMoney(item.amount * (item.quantity || 1), settings)}</td></tr>)}{record.discount ? <tr><td colSpan="3">Discount</td><td>− {showMoney(record.discount, settings)}</td></tr> : null}{record.tax ? <tr><td colSpan="3">Tax</td><td>{showMoney(record.tax, settings)}</td></tr> : null}<tr><th colSpan="3">Total</th><th>{showMoney(record.amount, settings)}</th></tr></tbody></table>{options.footer && <p>{options.footer}</p>}<Signatures names={['Accounts', 'Parent']} /></PrintSheet>;
+}
 export const documents = {
+  receipt: { title: 'Receipt', view: Receipt },
+  invoice: { title: 'Invoice', view: Invoice },
   payslip: { title: 'Payslip', view: Payslip },
   dateSheet: { title: 'Date sheet', view: DateSheet },
   list: { title: 'List', view: List },

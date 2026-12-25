@@ -3,7 +3,8 @@ import people from './people.js';
 import settings from './settings.js';
 import academic from './academic.js';
 import hr from './hr.js';
-export const packs = [settings, people, academic, hr];
+import finance from './finance.js';
+export const packs = [settings, people, academic, hr, finance];
 
 export const screens = Object.assign({}, ...packs.map(pack => pack.screens));
 export const settingsForms = Object.assign({}, ...packs.map(pack => pack.settings ?? {}));

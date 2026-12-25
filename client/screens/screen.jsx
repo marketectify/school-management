@@ -12,7 +12,20 @@ import './screens.css';
 const from = (load, name) => React.lazy(() => load().then(module => ({ default: module[name] })));
 const academic = () => import('./academic.jsx');
 const hr = () => import('./hr.jsx');
+const finance = () => import('./finance.jsx');
 const customs = {
+  feesAssign: from(finance, 'FeesAssign'),
+  feeDesk: from(finance, 'FeeDesk'),
+  myFees: from(finance, 'MyFees'),
+  dues: from(finance, 'Dues'),
+  receipts: from(finance, 'Receipts'),
+  invoiceDetails: from(finance, 'InvoiceDetails'),
+  bank: from(finance, 'Bank'),
+  budgets: from(finance, 'Budgets'),
+  ledger: from(finance, 'Ledger'),
+  financials: from(finance, 'Financials'),
+  taxes: from(finance, 'Taxes'),
+  feeRules: from(finance, 'FeeRules'),
   attendanceSheet: from(hr, 'AttendanceSheet'),
   payroll: from(hr, 'Payroll'),
   biometric: from(hr, 'Biometric'),
@@ -102,7 +115,7 @@ export function RecordScreen({ screen, view, user, go, embedded }) {
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const shown = rows.slice((Math.min(page, pages) - 1) * size, Math.min(page, pages) * size);
   const important = field => !['image', 'textarea', 'items'].includes(field.type) || field.key === 'items';
-  const columns = screen.columns ? screen.columns.map(name => definition.fields.find(field => field.key === name)).filter(Boolean)
+  const columns = screen.columns ? screen.columns.filter(name => name !== 'status').concat(screen.columns.includes('status') ? ['status'] : []).map(name => definition.fields.find(field => field.key === name)).filter(Boolean)
     : [...definition.fields.filter(field => important(field) && field.key !== 'status' && !field.optional), ...definition.fields.filter(field => important(field) && field.optional && field.key !== 'status')].slice(0, 5).concat(statusField ?? []);
   const actions = (screen.actions ?? []).map(name => ({ name, ...rowActions[name] })).filter(action => !action.allow || action.allow(user));
   const prints = screen.print ?? [];
@@ -128,7 +141,7 @@ export function RecordScreen({ screen, view, user, go, embedded }) {
   const selected = base.find(row => row._id === open);
   const amountField = definition.fields.find(field => ['net', 'total', 'amount', 'price', 'value', 'cost'].includes(field.key) && field.type === 'number');
   const counts = (statusField?.options ?? []).map(status => [status, base.filter(row => row.status === status).length]).sort((a, b) => b[1] - a[1]).slice(0, amountField ? 2 : 3);
-  const tiles = [['Total', base.length.toLocaleString(), screen.icon ?? 'layers'], ...counts.map(([label, value]) => [label, value.toLocaleString(), 'circleCheck']),
+  const tiles = [['All records', base.length.toLocaleString(), screen.icon ?? 'layers'], ...counts.map(([label, value]) => [label, value.toLocaleString(), 'circleCheck']),
     ...(amountField ? [[amountField.label, showMoney(sum(base, amountField.key), settings), 'wallet']] : []),
     ...(!statusField ? [['Added this month', base.filter(row => row.createdAt?.slice(0, 7) === new Date().toISOString().slice(0, 7)).length, 'calendarPlus']] : [])];
   const choices = definition.fields.filter(field => (field.type === 'select' && !(field.key in (screen.filter ?? {}))) || (field.type === 'ref' && field.options[0] === 'classes')).sort((a, b) => (b.key === 'status') - (a.key === 'status')).slice(0, 3);

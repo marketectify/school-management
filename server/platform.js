@@ -57,7 +57,7 @@ export function platformRoutes(scopedRecords) {
     const { collection, name, type, content } = req.body ?? {};
     const definition = typeof collection === 'string' && Object.hasOwn(catalog, collection) && catalog[collection];
     if (!definition || !definition.fields.some(field => field.type === 'file')) fail('Files cannot be added here.');
-    if (!allowed(req.user, collection, 'create') || !(req.user.role === 'admin' || (req.user.role === 'teacher' && (definition.teacher === 'write' || definition.teacherWrite)))) fail('Your role does not allow this action.', 403);
+    if (!allowed(req.user, collection, 'create') || !(req.user.role === 'admin' || (req.user.role === 'teacher' && (definition.teacher === 'write' || definition.teacherWrite)) || (['student', 'parent'].includes(req.user.role) && definition.familyWrite))) fail('Your role does not allow this action.', 403);
     if (typeof name !== 'string' || !name.trim() || name.length > 120 || /[\\/|\x00-\x1f\x7f]/.test(name) || !Object.hasOwn(fileTypes, type) ||
       typeof content !== 'string' || content.length > 2796204 || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) fail('Choose a PDF or image up to 2 MB.');
     const bytes = Buffer.from(content, 'base64');
