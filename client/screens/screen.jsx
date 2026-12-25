@@ -9,7 +9,21 @@ import { documents } from './documents.jsx';
 import { rowActions } from './row-actions.jsx';
 import './screens.css';
 
+const from = (load, name) => React.lazy(() => load().then(module => ({ default: module[name] })));
+const academic = () => import('./academic.jsx');
 const customs = {
+  sections: from(academic, 'Sections'),
+  daySchedule: from(academic, 'DaySchedule'),
+  calendar: from(academic, 'MonthCalendar'),
+  syllabus: from(academic, 'Syllabus'),
+  homeworkSheet: from(academic, 'HomeworkSheet'),
+  admitCards: from(academic, 'AdmitCards'),
+  marksSheet: from(academic, 'MarksSheet'),
+  grades: from(academic, 'Grades'),
+  examAttendance: from(academic, 'ExamAttendance'),
+  results: from(academic, 'Results'),
+  reportCards: from(academic, 'ReportCards'),
+  performance: from(academic, 'Performance'),
   sample: React.lazy(() => import('./sample.jsx')),
   promotion: React.lazy(() => import('./people.jsx').then(m => ({ default: m.Promotion }))),
   attendanceHistory: React.lazy(() => import('./people.jsx').then(m => ({ default: m.AttendanceHistory }))),
