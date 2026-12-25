@@ -20,6 +20,7 @@ import {
   loadAccess,
   publicUser,
 } from "./auth.js";
+import { clientIp } from "./system.js";
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const fail = (message, status = 400) => {
@@ -64,6 +65,7 @@ export function verificationRoutes({
       limit,
       standardHeaders: "draft-7",
       legacyHeaders: false,
+      keyGenerator: (req) => clientIp(req) || "unknown",
       message: {
         message: "Too many requests. Please wait before trying again.",
       },

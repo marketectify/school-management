@@ -50,7 +50,7 @@ app.get('/api/health', (_req, res) => {
 app.post('/api/auth/login', rateLimit({ windowMs: 15 * 60_000, limit: () => policy.attempts, skipSuccessfulRequests: true, keyGenerator: req => clientIp(req) || 'unknown', message: { message: 'Too many attempts. Try again later.' } }), login);
 app.post('/api/auth/logout', logout);
 app.use('/api/auth', verificationRoutes({User,Session}));
-app.use('/api/public', rateLimit({ windowMs: 60_000, limit: 120, message: { message: 'Too many requests. Try again in a minute.' } }), publicRoutes());
+app.use('/api/public', rateLimit({ windowMs: 60_000, limit: 120, keyGenerator: req => clientIp(req) || 'unknown', message: { message: 'Too many requests. Try again in a minute.' } }), publicRoutes());
 app.use('/api', requireUser);
 app.use('/api', maintenance);
 app.use('/api/admin', administrationRoutes({ User, Session, models }));
