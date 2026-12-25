@@ -14,7 +14,26 @@ const academic = () => import('./academic.jsx');
 const hr = () => import('./hr.jsx');
 const finance = () => import('./finance.jsx');
 const campus = () => import('./campus.jsx');
+const communication = () => import('./communication.jsx');
+const reports = () => import('./reports.jsx');
+const insights = () => import('./insights.jsx');
 const customs = {
+  attendanceReport: from(reports, 'AttendanceReport'),
+  studentReport: from(reports, 'StudentReport'),
+  classReport: from(reports, 'ClassReport'),
+  feeReport: from(reports, 'FeeReport'),
+  teacherReport: from(reports, 'TeacherReport'),
+  builder: from(reports, 'Builder'),
+  competitions: from(reports, 'Competitions'),
+  certificates: from(reports, 'Certificates'),
+  transfers: from(reports, 'Transfers'),
+  idCards: from(reports, 'IdCards'),
+  insight: from(insights, 'Insight'),
+  aiCenter: from(insights, 'AiCenter'),
+  notices: from(communication, 'Notices'),
+  messenger: from(communication, 'Messenger'),
+  rules: from(communication, 'Rules'),
+  tasks: from(communication, 'Tasks'),
   issueBooks: from(campus, 'IssueBooks'),
   libraryReports: from(campus, 'LibraryReports'),
   routes: from(campus, 'Routes'),

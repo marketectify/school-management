@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { frontendDirectory } from './frontend.js';
 import { catalog, roles } from '../catalog.js';
 import { connect, models, Session, User } from './db.js';
+import { runDue } from './actions/communication.js';
 import { Attachment, platformRoutes, Setting } from './platform.js';
 import { readFields, updateOf } from './records.js';
 import { after, before, removed as cleared } from './effects.js';
@@ -102,6 +103,7 @@ async function packScope(user, definition) {
     const teacher = await models.teachers.findOne({ schoolId: null, email: user.email }).select('_id');
     return { teacherId: { $in: teacher ? [teacher._id] : [] }, ...(definition.published ? { status: { $in: definition.published } } : {}) };
   }
+  if (definition === catalog.notices) return { status: 'Published', audience: { $nin: user.role === 'parent' ? ['Teachers', 'Staff', 'Students'] : ['Teachers', 'Staff', 'Parents'] } };
   if (definition.family === 'all') return definition.published ? { status: { $in: definition.published } } : {};
   if (definition.family === 'student') return { studentId: { $in: user.studentIds }, ...(definition.published ? { status: { $in: definition.published } } : {}) };
   if (definition.family === 'class') {
@@ -127,7 +129,8 @@ export async function readScope(user, key) {
     }
     return ['students', 'classes', 'subjects', 'teachers', 'timetable', 'homework', 'attendance', 'exams', 'results', 'announcements', 'submissions', 'leaves', 'sessions'].includes(key) ? {} : null;
   }
-  if (key === 'announcements' || key === 'library') return {};
+  if (key === 'announcements') return { status: { $ne: 'Draft' }, audience: { $nin: user.role === 'parent' ? ['Teachers', 'Staff', 'Students'] : ['Teachers', 'Staff', 'Parents'] } };
+  if (key === 'library') return {};
   const studentIds = user.studentIds;
   if (key === 'students') return { _id: { $in: studentIds } };
   if (['attendance', 'results', 'fees', 'loans', 'submissions', 'leaves', 'studentTransport'].includes(key)) return { studentId: { $in: studentIds } };
@@ -329,6 +332,10 @@ try {
     server.once('error', reject);
   });
   console.log('School management API listening on port ' + port);
+  // Scheduled messages and workflow rules. The host may sleep, so a missed run catches up on the next start.
+  let running = false;
+  const tick = async () => { if (running || mongoose.connection.readyState !== 1) return; running = true; try { await runDue(); } catch (error) { console.error('Scheduled work: ' + error.name); } finally { running = false; } };
+  setTimeout(tick, 15000).unref(); setInterval(tick, 5 * 60000).unref();
 } catch (error) {
   console.error('Could not start the API on port ' + port + ' (' + error.code + ').');
   process.exit(1);

@@ -5,7 +5,9 @@ import academic from './academic.js';
 import hr from './hr.js';
 import finance from './finance.js';
 import campus from './campus.js';
-export const packs = [settings, people, academic, hr, finance, campus];
+import communication from './communication.js';
+import reports from './reports.js';
+export const packs = [settings, people, academic, hr, finance, campus, communication, reports];
 
 export const screens = Object.assign({}, ...packs.map(pack => pack.screens));
 export const settingsForms = Object.assign({}, ...packs.map(pack => pack.settings ?? {}));

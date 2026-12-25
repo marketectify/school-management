@@ -40,17 +40,17 @@ export const sections = [
     ["Medical",[["Sick Room Log","s/sick-room"],["Medical Visits","s/medical-visits"],["Health Alerts","s/health-alerts"]],"medical"]
   ]],
   ["Communication", [
-    ["Broadcast",[["Announcements","announcements"],["Notice Board","announcements"],["Broadcast Scheduler"]],"megaphone"],
-    ["SMS",[["Send SMS"],["Bulk SMS"],["Templates"],["Logs","delivery~SMS"]],"chat"],
-    ["WhatsApp",[["Send Message"],["Bulk Messaging"],["Templates"],["Chat Inbox","messages"]],"phoneChat"],
-    ["Notifications",[["Email Notifications"],["Push Notifications"],["Parent Communication","messages"]],"bell"],
-    ["Automation",[["Workflow Rules"],["Trigger Actions"],["Scheduled Tasks"]],"workflow"]
+    ["Broadcast",[["Announcements","s/announcements"],["Notice Board","s/notice-board"],["Broadcast Scheduler","s/broadcasts"]],"megaphone"],
+    ["SMS",[["Send SMS","s/send-sms"],["Bulk SMS","s/bulk-sms"],["Templates","s/sms-templates"],["Logs","s/sms-logs"]],"chat"],
+    ["WhatsApp",[["Send Message","s/send-whatsapp"],["Bulk Messaging","s/bulk-whatsapp"],["Templates","s/whatsapp-templates"],["Log","s/whatsapp-log"],["Chat Inbox","messages"]],"phoneChat"],
+    ["Notifications",[["Email Notifications","s/email-notifications"],["Push Notifications","s/push-notifications"],["Parent Communication","s/parent-communication"]],"bell"],
+    ["Automation",[["Workflow Rules","s/workflow-rules"],["Trigger Actions","s/trigger-actions"],["Scheduled Tasks","s/scheduled-tasks"]],"workflow"]
   ]],
   ["Reports", [
-    ["Reports & Analytics",[["Attendance Reports","attendance"],["Academic Reports"],["Student Performance"],["Class Analytics"],["Grade Reports","results"],["Fee Collection","payments"],["Teacher Performance"],["Custom Reports"]],"chart"],
-    ["AI Insights",[["AI Command Center"],["Attendance Predictor"],["Risk Detection"],["Student Intelligence"],["Report Generator"],["Timetable Optimizer"],["Homework Evaluation"],["Teacher Productivity"],["Parent Insights"],["Fee Forecast"],["Student Assistant"]],"sparkle"],
-    ["Achievements",[["Student Awards"],["Competitions"],["Certificate Records"]],"trophy"],
-    ["Certificates",[["Generate Certificates"],["Student ID Cards"],["Bonafide Certificate"],["Transfer Certificate"],["ID Card Templates"]],"certificate"]
+    ["Reports & Analytics",[["Attendance Reports","s/attendance-reports"],["Academic Reports","s/academic-reports"],["Student Performance","s/student-performance"],["Class Analytics","s/class-analytics"],["Grade Reports","s/grade-reports"],["Fee Collection","s/fee-collection-report"],["Teacher Performance","s/teacher-performance"],["Custom Reports","s/custom-reports"]],"chart"],
+    ["AI Insights",[["AI Command Center","s/ai-command-center"],["Attendance Predictor","s/ai-attendance"],["Risk Detection","s/ai-risk"],["Student Intelligence","s/ai-student"],["Report Generator","s/ai-report"],["Timetable Optimizer","s/ai-timetable"],["Homework Evaluation","s/ai-homework"],["Teacher Productivity","s/ai-teacher"],["Parent Insights","s/ai-parents"],["Fee Forecast","s/ai-fees"],["Student Assistant","s/ai-assistant"]],"sparkle"],
+    ["Achievements",[["Student Awards","s/student-awards"],["Competitions","s/competitions"],["Certificate Records","s/certificate-records"]],"trophy"],
+    ["Certificates",[["Generate Certificates","s/generate-certificates"],["Student ID Cards","s/id-cards"],["Bonafide Certificate","s/bonafide"],["Transfer Certificate","s/transfer-certificate"],["ID Card Templates","s/card-templates"]],"certificate"]
   ]],
   ["Administration", [
     ["Events",[["Events","calendar"],["Activities","activity"]],"calendarPlus"],
@@ -62,7 +62,7 @@ export const sections = [
     ["Account & Security",[["Profile","profile"],["Security"],["OTP"],["Social Authentication"],["Session Management"],["Login Activity"],["Activity Logs","activity"]],"lock"],
     ["Academic",[["School Settings"],["Class Settings"],["Subject Settings"],["Grading Rules"],["Academic Settings"],["Religion"],["Section Settings"],["Library Settings","set/library-settings"],["Timetable Settings"],["Exam Settings","set/exam-settings"]],"cap"],
     ["Financial Settings",[["Payment Settings","set/payment-settings"],["Payment Gateways"],["Tax Rates","s/tax-rates"],["Invoice Settings","set/invoice-settings"],["Fee Rules","s/fee-rules"],["Discount Rules","s/discount-rules"]],"wallet"],
-    ["Communication",[["Email Settings"],["Email Templates"],["SMS Settings"],["OTP"],["GDPR Cookies"]],"mail"],
+    ["Communication",[["Email Settings"],["Email Templates","s/email-templates"],["SMS Settings"],["OTP"],["GDPR Cookies"]],"mail"],
     ["Localization",[["Language"],["Localization","set/localization"],["Prefixes"]],"globe"],
     ["Integrations",[["Connected Apps"],["API Keys"],["Webhooks"]],"plug"],
     ["Appearance",[["Theme Settings","#layouts"],["Custom Fields"]],"palette"],
@@ -74,7 +74,7 @@ export const sections = [
     ["Location",[["Countries"],["States"],["Cities"]],"pinMap"],
     ["Testimonials",null,"quote"],
     ["FAQ",null,"help"],
-    ["Support",[["Contact Messages","messages"],["Tickets","tickets"]],"headphones"],
+    ["Support",[["Contact Messages","s/contact-messages"],["Tickets","tickets"]],"headphones"],
     ["Profile",[["User Profile","profile"],["Blank Page"]],"profile"],
     ["Authentication",[["Login",[["Cover"],["Illustration"],["Basic"]]],["Register",[["Cover"],["Illustration"],["Basic"]]],["Forgot Password",[["Cover"],["Illustration"],["Basic"]]],["Reset Password",[["Cover"],["Illustration"],["Basic"]]],["Email Verification",[["Cover"],["Illustration"],["Basic"]]],["2 Step Verification",[["Cover"],["Illustration"],["Basic"]]],["Lock Screen"]],"lock"],
     ["Error Pages",[["404 Error"],["500 Error"],["Coming Soon"],["Under Maintenance"]],"alert"]

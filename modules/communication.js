@@ -1,0 +1,36 @@
+import { col } from './dsl.js';
+const G = 'Communication', people = 'Everyone,Parents,Students,Teachers,Staff', onOff = { Active: ['Inactive'], Inactive: ['Active'] };
+export default {
+  extend: { announcements: 'audience|For|' + people + '?; time|Time|time?; pinned|Keep on top|Yes,No?; status|Status|Published,Draft?' },
+  flows: { announcements: { Draft: ['Published'], Published: ['Draft'] } },
+  collections: {
+    notices: col('Notice board', G, 'name|Notice title; category|Category|General,Academic,Exam,Fees,Holiday,Event,Emergency; audience|For|' + people + '; date|Date|date; expiry|Remove after|date?; pinned|Keep on top|Yes,No; body|Notice|textarea; file|File|file?; status|Status|Published,Draft,Archived', { teacher: 'write', family: 'all', published: ['Published'], samples: ['Parent teacher meeting on Saturday', 'Winter uniform from Monday', 'Fee office hours'], flow: { Draft: ['Published'], Published: ['Archived'], Archived: ['Published'] } }),
+    messageTemplates: col('Message templates', G, 'name|Template name; channel|For|Any,WhatsApp,SMS,Email,In app; kind|Used for|General,Attendance,Fees,Exam,Holiday,Emergency,Birthday; subject|Email subject|text?; body|Message|textarea; status|Status|Active,Inactive', { teacher: 'view', samples: ['Absent today', 'Fee reminder', 'Holiday notice', 'Result is ready'], flow: onOff }),
+    broadcasts: col('Broadcasts', G, 'name|Title; channel|Send by|In app,Email; audience|To|' + people + '; classId|Only this class|>classes?; body|Message|textarea; date|Send on|date; time|Time|time?; status|Status|Draft,Scheduled,Sent,Cancelled; sent|People reached|number?; notes|Result|textarea?', { noSample: true, flow: { Draft: ['Scheduled', 'Cancelled'], Scheduled: ['Cancelled'], Cancelled: ['Draft'] }, testRecord: { status: 'Draft' } }),
+    messageLog: col('Message log', G, 'name|Sent to; phone|Phone or email; channel|Channel|WhatsApp,SMS,Email,In app; title|Subject|text?; body|Message|textarea; date|Date|date; status|Status|Opened,Sent,Failed; notes|Notes|textarea?', { noSample: true }),
+    workflowRules: col('Workflow rules', G, 'name|Rule name; trigger|When|Student is absent,Fee is overdue,Fee is due soon,Exam is coming,Homework is due,Library book is late,Student birthday,Leave request is waiting,Stock is low,Vehicle papers expire,Result is published; days|Days (before or after)|number?; to|Tell|Parents and student,Administrators; message|Message|textarea; status|Status|Active,Inactive; last|Last run|text?', { noSample: true, flow: onOff, testRecord: { status: 'Inactive' } }),
+    automationRuns: col('Automation history', G, 'name|What happened; ruleId|Rule|>workflowRules?; mark|Key; date|Date|date; people|People told|number; status|Status|Done,Nobody to tell', { system: true, unique: ['schoolId', 'mark'] }),
+    contactMessages: col('Contact messages', 'CMS & Pages', 'name|Name; email|Email|email?; phone|Phone|text?; subject|Subject|text?; body|Message|textarea; date|Date|date; status|Status|New,Read,Replied,Closed; notes|Office note|textarea?', { samples: ['Admission question', 'Fee question'], flow: { New: ['Read', 'Replied', 'Closed'], Read: ['Replied', 'Closed'], Replied: ['Closed'] } }),
+  },
+  screens: {
+    announcements: { title: 'Announcements', on: 'announcements', cards: true, icon: 'megaphone', columns: ['name', 'body', 'audience', 'date', 'pinned', 'status'] },
+    'notice-board': { title: 'Notice Board', on: 'notices', custom: 'notices' },
+    broadcasts: { title: 'Broadcast Scheduler', on: 'broadcasts', actions: ['sendBroadcast'], note: 'In app messages reach the bell of every account. Scheduled messages go out while the site is awake, and catch up as soon as anyone opens it.' },
+    'send-sms': { title: 'Send SMS', on: 'messageLog', custom: 'messenger', props: { channel: 'SMS' }, adminOnly: true },
+    'bulk-sms': { title: 'Bulk SMS', on: 'messageLog', custom: 'messenger', props: { channel: 'SMS', bulk: true }, adminOnly: true },
+    'sms-templates': { title: 'SMS Templates', on: 'messageTemplates', filter: { channel: ['SMS', 'Any'] }, defaults: { channel: 'SMS' } },
+    'sms-logs': { title: 'SMS Logs', on: 'messageLog', filter: { channel: 'SMS' }, readOnly: true, adminOnly: true },
+    'send-whatsapp': { title: 'Send WhatsApp Message', on: 'messageLog', custom: 'messenger', props: { channel: 'WhatsApp' }, adminOnly: true },
+    'bulk-whatsapp': { title: 'Bulk WhatsApp', on: 'messageLog', custom: 'messenger', props: { channel: 'WhatsApp', bulk: true }, adminOnly: true },
+    'whatsapp-templates': { title: 'WhatsApp Templates', on: 'messageTemplates', filter: { channel: ['WhatsApp', 'Any'] }, defaults: { channel: 'WhatsApp' } },
+    'whatsapp-log': { title: 'WhatsApp Log', on: 'messageLog', filter: { channel: 'WhatsApp' }, readOnly: true, adminOnly: true },
+    'email-notifications': { title: 'Email Notifications', on: 'messageLog', custom: 'messenger', props: { channel: 'Email', bulk: true }, adminOnly: true },
+    'push-notifications': { title: 'Push Notifications', on: 'messageLog', custom: 'messenger', props: { channel: 'In app', bulk: true }, adminOnly: true, note: 'Shown in the bell inside the software for every chosen account.' },
+    'parent-communication': { title: 'Parent Communication', on: 'messageLog', custom: 'messenger', props: { channel: 'WhatsApp', bulk: true, audience: 'Parents' }, adminOnly: true },
+    'workflow-rules': { title: 'Workflow Rules', on: 'workflowRules', custom: 'rules', adminOnly: true },
+    'trigger-actions': { title: 'Trigger Actions', on: 'automationRuns', readOnly: true, adminOnly: true, note: 'Everything the workflow rules have done.' },
+    'scheduled-tasks': { title: 'Scheduled Tasks', on: 'broadcasts', custom: 'tasks', adminOnly: true },
+    'email-templates': { title: 'Email Templates', on: 'messageTemplates', filter: { channel: ['Email', 'Any'] }, defaults: { channel: 'Email' } },
+    'contact-messages': { title: 'Contact Messages', on: 'contactMessages', adminOnly: true },
+  },
+};
