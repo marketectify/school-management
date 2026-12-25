@@ -4,7 +4,7 @@ const db = 'safety_' + Date.now(), old = root + 'old/';
 script(old, 'server/seed.js', db); script(old, 'server/seed-demo.js', db);
 const before = await start(old, db, 4101); await before.stop();
 const connection = await mongoose.createConnection('mongodb://127.0.0.1:27017/' + db).asPromise();
-const read = async () => { const out = {}; for (const { name } of await connection.db.listCollections().toArray()) if (!['sessions'].includes(name)) out[name] = JSON.stringify(await connection.db.collection(name).find().sort({ _id: 1 }).toArray()); return out; };
+const read = async () => { const out = {}; for (const { name } of await connection.db.listCollections().toArray()) if (!['sessions', 'login_events'].includes(name)) out[name] = JSON.stringify(await connection.db.collection(name).find().sort({ _id: 1 }).toArray()); return out; };
 const first = await read();
 const app = await start(root, db, 4102), call = client(app.url);
 await call.login(process.env.SEED_ADMIN_EMAIL, process.env.SEED_ADMIN_PASSWORD);
