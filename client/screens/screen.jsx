@@ -13,7 +13,16 @@ const from = (load, name) => React.lazy(() => load().then(module => ({ default: 
 const academic = () => import('./academic.jsx');
 const hr = () => import('./hr.jsx');
 const finance = () => import('./finance.jsx');
+const campus = () => import('./campus.jsx');
 const customs = {
+  issueBooks: from(campus, 'IssueBooks'),
+  libraryReports: from(campus, 'LibraryReports'),
+  routes: from(campus, 'Routes'),
+  gps: from(campus, 'Gps'),
+  rooms: from(campus, 'Rooms'),
+  campusFees: from(campus, 'CampusFees'),
+  till: from(campus, 'Till'),
+  stock: from(campus, 'Stock'),
   feesAssign: from(finance, 'FeesAssign'),
   feeDesk: from(finance, 'FeeDesk'),
   myFees: from(finance, 'MyFees'),
@@ -139,7 +148,7 @@ export function RecordScreen({ screen, view, user, go, embedded }) {
   const run = (action, row) => action.ask ? setAsking({ action, row }) : action.run(row, {}, context).then(result => { if (result !== false) store.reload(); }, warn);
   const usable = row => actions.filter(action => !action.when || action.when(row, context));
   const selected = base.find(row => row._id === open);
-  const amountField = definition.fields.find(field => ['net', 'total', 'amount', 'price', 'value', 'cost'].includes(field.key) && field.type === 'number');
+  const amountField = definition.fields.find(field => ['net', 'total', 'amount', 'cost'].includes(field.key) && field.type === 'number');
   const counts = (statusField?.options ?? []).map(status => [status, base.filter(row => row.status === status).length]).sort((a, b) => b[1] - a[1]).slice(0, amountField ? 2 : 3);
   const tiles = [['All records', base.length.toLocaleString(), screen.icon ?? 'layers'], ...counts.map(([label, value]) => [label, value.toLocaleString(), 'circleCheck']),
     ...(amountField ? [[amountField.label, showMoney(sum(base, amountField.key), settings), 'wallet']] : []),
