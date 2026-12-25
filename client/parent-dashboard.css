@@ -71,3 +71,4 @@
 .pd-feed section+section,.pd-agenda-row+.pd-subheading{margin-top:14px}.pd-feed .pd-row+.pd-row{border:0}.pd-feed .pd-row{align-items:flex-start;padding:11px 4px;gap:12px}.pd-feed .pd-row>small{white-space:nowrap}
 @media(min-width:1350px){.pd-vitals{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:600px){.pd-command{padding:15px}.pd-summary-card{min-height:106px}.pd-daily p{margin-top:18px}.pd-agenda-row{grid-template-columns:55px minmax(0,1fr);gap:8px}}
+@media(max-width:720px){.pd-heading,.pd-viewing{min-width:0;max-width:100%}.pd-root{grid-template-columns:minmax(0,1fr)}.pd-heading{flex-wrap:wrap}.pd-viewing{flex-wrap:wrap}.pd-viewing>div{max-width:100%;overflow-x:auto}}
