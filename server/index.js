@@ -97,7 +97,11 @@ app.post('/api/users', adminOnly, async (req, res) => {
 
 // Modules added by a pack state who may read them; anything not stated stays with administrators.
 async function packScope(user, definition) {
-  if (user.role === 'teacher') return definition.teacher ? {} : null;
+  if (user.role === 'teacher') {
+    if (definition.teacher !== 'own') return definition.teacher ? {} : null;
+    const teacher = await models.teachers.findOne({ schoolId: null, email: user.email }).select('_id');
+    return { teacherId: { $in: teacher ? [teacher._id] : [] }, ...(definition.published ? { status: { $in: definition.published } } : {}) };
+  }
   if (definition.family === 'all') return definition.published ? { status: { $in: definition.published } } : {};
   if (definition.family === 'student') return { studentId: { $in: user.studentIds }, ...(definition.published ? { status: { $in: definition.published } } : {}) };
   if (definition.family === 'class') {
@@ -210,7 +214,9 @@ async function validatedFields(req, existing) {
   }
   if (req.record.key === 'fleet' && (result.onTime > result.trips || result.riders > result.seats)) throw Object.assign(new Error('On-time trips and occupied seats must fit their totals.'), { status: 400 });
   if (result.start && result.end && result.end <= result.start) throw Object.assign(new Error('End time must follow start time.'), { status: 400 });
-  await before[key]?.({ record: result, existing, schoolId: req.schoolId ?? null, user: req.user });
+  // A rule may refuse the change or fill in calculated values.
+  Object.assign(change.set, await before[key]?.({ record: result, existing, schoolId: req.schoolId ?? null, user: req.user }));
+  for (const name of Object.keys(change.set)) delete change.unset[name];
   return change;
 }
 

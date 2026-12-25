@@ -20,9 +20,9 @@ export const sections = [
     ["Examination",[["Exams","s/exams"],["Exam Types","s/exam-types"],["Schedule Exam","s/schedule-exam"],["Admit Card","s/admit-card"],["Marks Entry","s/marks-entry"],["Grade Setup","s/grade-setup"],["Exam Attendance","s/exam-attendance"],["Exam Results","s/exam-results"],["Report Cards","s/report-cards"],["Performance Analytics","s/performance-analytics"],["Subject Performance","s/subject-performance"],["Progress Reports","s/progress-reports"],["Ranking System","s/ranking"]],"certificate"]
   ]],
   ["HRM", [
-    ["HR & Payroll",[["Employee Payroll"],["Salary Structure"],["Payslips"],["Leave Policies"],["Attendance Rules"]],"briefcase"],
-    ["Holidays","calendar","calendar"],
-    ["Attendance",[["Student Attendance","attendance"],["Teacher Attendance"],["Staff Attendance"],["Biometric / RFID"],["Leave List"]],"clipboard"]
+    ["HR & Payroll",[["Employee Payroll","s/payroll"],["Salary Structure","s/salary-structure"],["Payslips","s/payslips"],["Leave Policies","s/leave-policies"],["Attendance Rules","s/attendance-rules"]],"briefcase"],
+    ["Holidays","s/holidays","calendar"],
+    ["Attendance",[["Student Attendance","s/student-attendance"],["Teacher Attendance","s/teacher-attendance"],["My Attendance & Leave","s/my-work"],["Staff Attendance","s/staff-attendance"],["Biometric / RFID","s/biometric"],["Leave List","s/leave-list"]],"clipboard"]
   ]],
   ["Finance & Accounts", [
     ["Fees",[["Fee Structure"],["Fees Assign","fees+"],["Fee Collection","payments"],["Fees Type (Fee Categories)"],["Fee Groups"],["Fine Management"],["Scholarships"],["Due Reports","fees"],["Receipts","payments"]],"wallet"],

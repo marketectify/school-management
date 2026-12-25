@@ -11,7 +11,13 @@ import './screens.css';
 
 const from = (load, name) => React.lazy(() => load().then(module => ({ default: module[name] })));
 const academic = () => import('./academic.jsx');
+const hr = () => import('./hr.jsx');
 const customs = {
+  attendanceSheet: from(hr, 'AttendanceSheet'),
+  payroll: from(hr, 'Payroll'),
+  biometric: from(hr, 'Biometric'),
+  leaveList: from(hr, 'LeaveList'),
+  myWork: from(hr, 'MyWork'),
   sections: from(academic, 'Sections'),
   daySchedule: from(academic, 'DaySchedule'),
   calendar: from(academic, 'MonthCalendar'),
