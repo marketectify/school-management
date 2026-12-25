@@ -3,6 +3,7 @@ import { sections } from './sidebar-menu.js';
 import { Icon } from './icons.jsx';
 import { layoutOptions } from './workspace-layout.js';
 import { allowed } from '../administration.js';
+import { screens, settingsForms } from '../modules/index.js';
 import './sidebar.css';
 
 const applicationLabels = {
@@ -64,6 +65,12 @@ export function SidebarMenu({ user, modules, view, go, layout, setDisplay, openS
     const key = route.replace(/\+$/, '');
     if (['accounts','roles','deletion-requests'].includes(key) && (!admin || !allowed(user,{accounts:'users',roles:'roles','deletion-requests':'deletionRequests'}[key]))) return null;
     if (add && !admin && !(user.role === 'teacher' && key === 'results')) return null;
+    if (key.startsWith('s/')) {
+      const screen = screens[key.slice(2)];
+      if (!screen || (screen.adminOnly && !admin) || (screen.on && !modules.includes(screen.on)) || (screen.roles && !screen.roles.includes(user.role))) return null;
+      return { key, add, status, label };
+    }
+    if (key.startsWith('set/')) return admin && allowed(user, 'settings') && settingsForms[key.slice(4)] ? { key, label } : null;
     if (key === 'dashboard' && !admin) return null;
     if (key === 'preview-' + user.role && !admin) return { key: 'dashboard', label };
     if (!(modules.includes(key) || ['dashboard','messages','email','contacts','profile'].includes(key) || admin)) return null;

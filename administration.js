@@ -40,8 +40,11 @@ export const permissionGroups = [
   [
     "Administration",
     "shield",
-    ["users", "roles", "deletionRequests", "schools"],
+    ["users", "roles", "deletionRequests", "schools", "settings"],
   ],
+  // Modules added by a pack appear under their own menu section.
+  ...[...new Set(Object.values(catalog).filter((row) => row.lean).map((row) => row.group))]
+    .map((name) => [name + " records", "layers", Object.keys(catalog).filter((key) => catalog[key].lean && catalog[key].group === name)]),
 ].map(([name, icon, keys]) => ({
   name,
   icon,
@@ -55,6 +58,7 @@ export const permissionGroups = [
         "roles",
         "deletionRequests",
         "schools",
+        "settings",
       ].includes(key),
   ),
 }));
@@ -72,6 +76,7 @@ export const resourceLabel = (key) =>
     roles: "Roles & permissions",
     deletionRequests: "Deletion requests",
     schools: "Schools",
+    settings: "Settings",
   })[key] ||
   catalog[key]?.label ||
   key;
@@ -92,6 +97,15 @@ const academic = [
   "announcements",
   "workspace",
 ];
+// Pack modules a teacher or family account may open. Staff roles list theirs in `roles` on the module.
+const packKeys = (role) =>
+  Object.entries(catalog)
+    .filter(([, row]) => row.lean && (role === "teacher" ? row.teacher : row.family))
+    .map(([key]) => key);
+const staffKeys = (id) =>
+  Object.entries(catalog)
+    .filter(([, row]) => row.roles?.includes(id))
+    .map(([key]) => key);
 const makeRole = (id, name, baseRole, icon, tone, keys = resources) => ({
   _id: "system-" + id,
   name,
@@ -107,10 +121,11 @@ const makeRole = (id, name, baseRole, icon, tone, keys = resources) => ({
         " access with the appropriate school records and workspace tools.",
   permissions: [
     ...new Set(
-      keys.concat(
+      keys.concat(staffKeys(id)).concat(
         baseRole !== "admin"
           ? [
               "schools",
+              ...packKeys(baseRole),
               ...Object.entries(catalog)
                 .filter(([, value]) => value.personal)
                 .map(([key]) => key),
@@ -131,9 +146,12 @@ const makeRole = (id, name, baseRole, icon, tone, keys = resources) => ({
       "sessions",
       "announcements",
     ].includes(key) &&
-      baseRole === "teacher")
+      baseRole === "teacher") ||
+    (baseRole === "teacher" && catalog[key]?.teacher === "write")
       ? actions
-      : ["view"]
+      : ["student", "parent"].includes(baseRole) && catalog[key]?.familyWrite
+        ? ["view", "create"]
+        : ["view"]
     ).map((action) => key + "." + action),
   ),
 });

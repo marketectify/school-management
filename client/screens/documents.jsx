@@ -1,0 +1,24 @@
+import React from 'react';
+import { Letterhead, nameOf, PrintSheet, showDay, showMoney, Signatures } from './kit.jsx';
+
+const Lines = ({ rows }) => <dl className="sx-lines">{rows.filter(row => row[1]).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+export { Lines };
+function List({ record, close }) {
+  return <PrintSheet title={record.title} close={close} size="wide"><Letterhead title={record.title} number={record.rows.length + ' records'} /><table><thead><tr>{record.columns.map(column => <th key={column[0]}>{column[0]}</th>)}</tr></thead><tbody>{record.rows.map(row => <tr key={row._id}>{record.columns.map(column => <td key={column[0]}>{column[1](row)}</td>)}</tr>)}</tbody></table></PrintSheet>;
+}
+function Record({ record, definition, text, close }) {
+  return <PrintSheet title={nameOf(record) || definition.label} close={close}><Letterhead title={definition.label} number={'No. ' + record._id.slice(-6).toUpperCase()} /><Lines rows={definition.fields.filter(field => field.type !== 'image').map(field => [field.label, text(record, field)])} /><Signatures /></PrintSheet>;
+}
+function Admission({ record, store, settings, close }) {
+  const open = !['Accepted', 'Enrolled'].includes(record.status);
+  return <PrintSheet title="Admission letter" close={close}><Letterhead title={open ? 'Application receipt' : 'Admission letter'} number={'No. ' + record._id.slice(-6).toUpperCase()} />
+    <p>Date: {showDay(new Date().toLocaleDateString('en-CA'), settings)}</p><p>Dear {record.guardian},</p>
+    <p>{open ? 'We have received the application below. The office will contact you about the next step.' : 'We are pleased to confirm that the student named below has been accepted for admission.'}</p>
+    <Lines rows={[['Student', record.name], ['Class', nameOf(store.find('classes', record.classId))], ['Application date', showDay(record.date, settings)], ['Application status', record.status], ['Interview', record.interview && showDay(record.interview, settings)], ['Admission fee', record.fee ? showMoney(record.fee, settings) + (record.feeStatus ? ' (' + record.feeStatus + ')' : '') : '']]} />
+    {!open && <p>Please bring the original documents and pay any outstanding admission fee before the first day of class.</p>}<Signatures names={['Admissions office', 'Principal']} /></PrintSheet>;
+}
+export const documents = {
+  list: { title: 'List', view: List },
+  record: { title: 'Record', view: Record },
+  admission: { title: 'Admission letter', view: Admission },
+};

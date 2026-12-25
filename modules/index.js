@@ -1,0 +1,28 @@
+import { f } from './dsl.js';
+import people from './people.js';
+import settings from './settings.js';
+export const packs = [settings, people];
+
+export const screens = Object.assign({}, ...packs.map(pack => pack.screens));
+export const settingsForms = Object.assign({}, ...packs.map(pack => pack.settings ?? {}));
+// Adds each pack to the shared catalog. Fields added to an existing module are always optional, so earlier records stay valid.
+export function applyPacks(catalog) {
+  for (const pack of packs) {
+    Object.assign(catalog, pack.collections);
+    for (const [key, fields] of Object.entries(pack.extend ?? {})) {
+      const known = new Set(catalog[key].fields.map(field => field.key));
+      catalog[key].fields.push(...f(fields).filter(field => !known.has(field.key)).map(field => ({ ...field, optional: true })));
+    }
+    for (const [key, values] of Object.entries(pack.statuses ?? {})) {
+      const status = catalog[key].fields.find(field => field.key === 'status');
+      status.options = [...new Set([...status.options, ...values])];
+    }
+    for (const [key, name, values] of pack.choices ?? []) {
+      const field = catalog[key].fields.find(item => item.key === name);
+      field.options = [...new Set([...field.options, ...values])];
+    }
+    for (const [key, flow] of Object.entries(pack.flows ?? {})) catalog[key].flow = flow;
+  }
+  return catalog;
+}
+export const isOptional = field => field.optional || ['notes', 'reference'].includes(field.key);

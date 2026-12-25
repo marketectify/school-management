@@ -11,7 +11,7 @@ import { ActivityPage, RoleDashboard } from './portal.jsx';
 import StudentDashboard from './student-dashboard.jsx';
 import TeacherDashboard from './teacher-dashboard.jsx';
 import './topbar.css';
-import { Avatar, Profile } from './application.jsx';
+import { Avatar } from './application.jsx';
 import { api } from './api.js';
 import { CommunicationApp } from './workspace-communication.jsx';
 import { CalendarApp, PersonalApp } from './workspace-tools.jsx';
@@ -24,6 +24,15 @@ const AdministrationRoles = React.lazy(() => import('./admin-roles.jsx').then(mo
 const RequestsPage = React.lazy(() => import('./admin-requests.jsx').then(module => ({ default:module.RequestsPage })));
 import './administration.css';
 import { allowed } from '../administration.js';
+import { Modal } from './admin-ui.jsx';
+import { FieldForm, SettingsContext } from './screens/kit.jsx';
+import { settingsForms } from '../modules/index.js';
+const ScreenPage = React.lazy(() => import('./screens/screen.jsx').then(module => ({ default: module.ScreenPage })));
+const SettingsPage = React.lazy(() => import('./screens/settings.jsx'));
+const PersonProfile = React.lazy(() => import('./screens/profile.jsx'));
+// These keep their own page; a dashboard link that carries its own filter also opens the original list.
+const ownPages = ['students', 'calendar', 'todos', 'notes', 'files'];
+const drilled = target => ['date', 'classId', 'group', 'homeworkId', 'category', 'defaults'].some(key => target?.[key]);
 const Authentication = React.lazy(() => import('./authentication.jsx'));
 const AccountSecurity = React.lazy(() => import('./authentication.jsx').then(module => ({default:module.AccountSecurity})));
 
@@ -68,42 +77,9 @@ function exportRows(definition, rows, display) {
 }
 
 function Editor({ definition, values, references, close, save, onDelete }) {
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function submit(event) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const data = Object.fromEntries(definition.fields.map(({ key, type }) => [
-      key, type === 'number' ? Number(form.get(key)) : form.get(key),
-    ]));
-    setBusy(true);
-    setError('');
-    try { await save(data); }
-    catch (err) { setError(err.message); }
-    finally { setBusy(false); }
-  }
-  return <div className="overlay"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="editor-title">
-    <h2 id="editor-title">{values?._id ? 'Edit record' : 'Add record'}</h2>
-    <form onSubmit={submit}>
-      {definition.fields.map(({ key, label, type, options }) => {
-        const props = { name: key, defaultValue: values?.[key] ?? ({ gender: 'Unspecified', category: 'Other' }[key] ?? ''), required: !['notes', 'reference'].includes(key) };
-        return <label key={key}>{label}{type === 'select' || type === 'ref' ? <select {...props}>
-          <option value="">Select {label.toLowerCase()}</option>
-          {type === 'select' ? options.map(value => <option key={value}>{value}</option>)
-            : (references[options[0]] ?? []).map(row => <option key={row._id} value={row._id}>{recordLabel(row)}</option>)}
-        </select> : type === 'textarea' ? <textarea {...props} maxLength={4000} />
-          : <input {...props} type={type} min={type === 'number' ? 0 : undefined}
-              step={type === 'number' ? 'any' : undefined} maxLength={200} />}</label>;
-      })}
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="actions">{onDelete && <button type="button" className="danger" disabled={busy} onClick={async () => {
-        setBusy(true);
-        try { await onDelete(); }
-        finally { setBusy(false); }
-      }}>Delete event</button>}<button type="button" onClick={close} disabled={busy}>Cancel</button>
-        <button className="primary" disabled={busy}>{busy ? 'Working…' : 'Save record'}</button></div>
-    </form>
-  </section></div>;
+  return <Modal wide title={(values?._id ? 'Edit: ' : 'Add: ') + definition.label} close={close}>
+    <FieldForm fields={definition.fields} values={values ?? {}} refs={references} close={close} submit={save} button="Save record">
+      {onDelete && <button type="button" className="danger" onClick={onDelete}>Delete event</button>}</FieldForm></Modal>;
 }
 
 function Records({ module, user, initialAdd, year, target }) {
@@ -159,7 +135,7 @@ function Records({ module, user, initialAdd, year, target }) {
   const editor = editing && <Editor definition={definition} values={editing} references={initialAdd && target?.classId && references.students ? { ...references, students: references.students.filter(row => row.classId === target.classId) } : references} save={save} close={() => setEditing(null)}
     onDelete={module === 'calendar' && editing._id ? async () => { if (await remove(editing)) setEditing(null); } : undefined} />;
   if (module === 'students' && selected) return <>
-    <Profile student={selected} group={display(selected, classField)} close={() => setProfile('')}
+    <PersonProfile key={selected.updatedAt} kind="students" id={selected._id} user={user} back={() => setProfile('')}
       edit={writable ? () => setEditing(selected) : undefined} />{editor}
   </>;
   if (['calendar', 'todos', 'notes', 'files'].includes(module)) {
@@ -223,9 +199,12 @@ function SchoolCrest() {
   return <span className="school-crest" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 28 28" fill="none"><path d="M14 3 22 6v7c0 5-4 8-8 10-4-2-8-5-8-10V6z" fill="#fff" stroke="#889bce"/><path d="m10 12 4-2 4 2-4 2-4-2Zm2 2v3l2 1 2-1v-3" stroke="#4059ba" strokeLinecap="round" strokeLinejoin="round"/><path d="M14 6v2m-1-1h2" stroke="#e75a90" strokeLinecap="round"/><path d="M8 24h12" stroke="#4059ba" strokeWidth="1.2" strokeLinecap="round"/></svg></span>;
 }
 
+// The open page is kept in the address, so refresh and the back button work.
+const pageFromAddress = () => { const key = decodeURIComponent(location.hash.replace(/^#\/?/, '')); return /^[\w/-]{1,60}$/.test(key) && !key.startsWith('person/') && key !== 'module-info' ? key : 'dashboard'; };
+
 function Workspace({ user, onLogout, onUserChange }) {
   const dashboard = useData('dashboard');
-  const [view, setView] = useState({ key: 'dashboard', revision: 0 });
+  const [view, setView] = useState(() => ({ key: pageFromAddress(), revision: 0 }));
   const [nav, setNav] = useState(false);
   useEffect(() => {
     if (!nav) return;
@@ -246,6 +225,9 @@ function Workspace({ user, onLogout, onUserChange }) {
   const [schoolOpen,setSchoolOpen] = useState(false);
   const [addingSchool,setAddingSchool] = useState(false);
   const [refresh,setRefresh] = useState(0);
+  const [settings,setSettings] = useState({});
+  const reloadSettings = () => api('settings').then(setSettings, () => setSettings({}));
+  useEffect(() => { reloadSettings(); }, [school]);
   const modules = Object.keys(dashboard.data ?? {});
   const campus = schools.find(row => row._id === school);
   useEffect(() => {
@@ -261,10 +243,16 @@ function Workspace({ user, onLogout, onUserChange }) {
   }, [school,refresh]);
   function go(key, add = false, target) {
     setView(previous => ({ key, add, target, revision: previous.revision + 1 }));
+    if (key !== 'module-info' && !key.startsWith('person/') && pageFromAddress() !== key) history.pushState(null, '', key === 'dashboard' ? location.pathname : '#/' + key);
     setNav(false);
     setRefresh(value => value + 1);
     if (key === 'dashboard') dashboard.reload();
   }
+  useEffect(() => {
+    const back = () => setView(previous => ({ key: pageFromAddress(), revision: previous.revision + 1 }));
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, []);
   function switchSchool(value) {
     if (value) localStorage.setItem('school-campus',value); else localStorage.removeItem('school-campus');
     localStorage.removeItem('school-year');
@@ -287,7 +275,7 @@ function Workspace({ user, onLogout, onUserChange }) {
     try { await api('auth/logout','POST',{}); localStorage.removeItem('school-campus'); onLogout(); }
     catch (err) { setError(err.message); }
   }
-  return <div className={'layout ' + layout} dir={layout === 'rtl' ? 'rtl' : 'ltr'}>
+  return <SettingsContext.Provider value={{ settings, reloadSettings }}><div className={'layout ' + layout} dir={layout === 'rtl' ? 'rtl' : 'ltr'}>
     {nav && <button type="button" className="sidebar-backdrop" aria-label="Close school menu" onClick={() => setNav(false)} />}
     <aside id="school-sidebar" className={'preskool-sidebar' + (nav ? ' open' : '')}><div className="sidebar-brand"><Brand />
       <button type="button" className="sidebar-compact-toggle" aria-pressed={layout === 'mini'} aria-label="Toggle compact sidebar" onClick={() => setDisplay(layout === 'mini' ? 'default' : 'mini')}><Icon name={layout === 'mini' ? 'panelCompact' : 'menu'} /></button>
@@ -331,6 +319,10 @@ function Workspace({ user, onLogout, onUserChange }) {
         </> : view.key === 'roles' ? <AdministrationRoles user={user} go={go} /> : view.key === 'deletion-requests' ? <RequestsPage key={view.revision} user={user} target={view.target} initialAdd={view.add}/> : view.key === 'module-info' ? <ModuleInfo title={view.target.label} /> : view.key === 'accounts' ? <UsersPage key={view.revision} user={user} go={go} roleFilter={view.target?.status} /> : ['messages','email','contacts'].includes(view.key) ? <CommunicationApp key={view.revision} mode={view.key}
           user={user} target={view.target} go={go} onChange={() => setRefresh(value => value + 1)} />
         : view.key === 'activity' ? <ActivityPage /> : view.key === 'profile' ? <><h1>My Profile</h1><section className="panel"><h2>{user.name}</h2><p>{user.email}</p><span className="pill">{user.role}</span></section><AccountSecurity user={user} finish={logout} updated={onUserChange}/>{view.target?.security && <section className="panel"><h2>Privacy &amp; Security</h2><p>Signed in as {user.email}.</p><button onClick={logout}>Sign out of this session</button></section>}</>
+        : view.key.startsWith('set/') && settingsForms[view.key.slice(4)] ? <SettingsPage key={view.revision} id={view.key.slice(4)} user={user} go={go} />
+        : view.key.startsWith('person/') ? <PersonProfile key={view.revision} kind={view.key.slice(7)} id={view.target?.id} user={user} back={() => go(view.key.slice(7))} />
+        : view.key.startsWith('s/') || (Object.hasOwn(catalog, view.key) && !ownPages.includes(view.key) && !drilled(view.target)) ? <ScreenPage key={view.revision + school} view={view} user={user} go={go} year={year} />
+        : !Object.hasOwn(catalog, view.key) ? <ModuleInfo title="Page not found" />
         : <Records key={view.revision} module={view.key} user={user} initialAdd={view.add} year={year} target={view.target} />}
       </React.Suspense></main>
     </div>
@@ -340,7 +332,7 @@ function Workspace({ user, onLogout, onUserChange }) {
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions"><button type="button" onClick={() => setAddingSchool(false)}>Cancel</button><button className="primary">Add school</button></div></form>
       </section></div>}
-  </div>;
+  </div></SettingsContext.Provider>;
 }
 
 function App() {

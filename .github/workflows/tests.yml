@@ -1,0 +1,43 @@
+name: Tests
+# Runs on made-up schools in a throw-away database. The live site and its data are never touched.
+on:
+  pull_request:
+  push:
+    branches: ['build/*']
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+    env:
+      SEED_ADMIN_EMAIL: owner@example.com
+      SEED_ADMIN_PASSWORD: test-only-password-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: old }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm ci --prefix old
+      - run: npm test
+      - name: Data safety (records made by the old version, opened by this one)
+        if: ${{ !cancelled() }}
+        run: node tests/data-safety.mjs
+      - name: Every module and action
+        if: ${{ !cancelled() }}
+        run: node tests/api.mjs
+      - name: Every page
+        if: ${{ !cancelled() }}
+        run: npm install --no-save --prefix tests playwright-core@1 && node tests/pages.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots, retention-days: 5, if-no-files-found: ignore }

@@ -1,0 +1,28 @@
+export default async ({ admin, accounts, students, ok, day }) => {
+  const classes = (await admin('GET', 'records/classes')).data;
+  const base = { name: 'New Pupil', classId: classes[0]._id, guardian: 'Parent', date: day(), notes: '', status: 'Pending', phone: '0300-1' };
+  const row = (await admin('POST', 'records/admissions', base)).data;
+  ok((await admin('POST', 'actions/enrol', { id: row._id, admission: 'N-1', year: '2026/2027' })).status === 409, 'enrol needs acceptance');
+  ok((await admin('PATCH', 'records/admissions/' + row._id, { status: 'Accepted' })).status === 409, 'cannot skip review');
+  for (const status of ['Under Review', 'Accepted']) ok((await admin('PATCH', 'records/admissions/' + row._id, { status })).status === 200, 'moves to ' + status);
+  ok((await admin('POST', 'actions/enrol', { id: row._id, admission: students[0].admission, year: '2026/2027' })).status === 409, 'refuses a used admission number');
+  const made = await admin('POST', 'actions/enrol', { id: row._id, admission: 'N-1', year: '2026/2027' });
+  ok(made.status === 200 && made.data.name === 'New Pupil' && made.data.classId === classes[0]._id, 'enrols ' + JSON.stringify(made.data).slice(0, 200));
+  ok((await admin('POST', 'actions/enrol', { id: row._id, admission: 'N-2', year: '2026/2027' })).status === 409, 'enrols once');
+  ok((await accounts.teacher('POST', 'actions/enrol', { id: row._id })).status === 403, 'teacher cannot enrol');
+  const moved = await admin('POST', 'actions/promote', { ids: [made.data._id], toClass: classes[1]._id, year: '2027/2028', outcome: 'Promoted' });
+  ok(moved.data.changed === 1, 'promotes'); const after = (await admin('GET', 'records/students')).data.find(item => item._id === made.data._id);
+  ok(after.classId === classes[1]._id && after.year === '2027/2028', 'class and year change');
+  await admin('POST', 'actions/promote', { ids: [made.data._id], year: '2028', outcome: 'Graduated' });
+  ok((await admin('GET', 'records/alumni')).data.some(item => item.name === 'New Pupil'), 'graduates join alumni');
+  const pdf = Buffer.from('%PDF-1.4 test').toString('base64');
+  const file = await admin('POST', 'attachments', { collection: 'studentDocuments', name: 'form.pdf', type: 'application/pdf', content: pdf }); ok(file.status === 201, 'uploads a file');
+  const doc = await admin('POST', 'records/studentDocuments', { name: 'B-Form', studentId: students[0]._id, type: 'B-Form', status: 'Pending', file: file.data.value }); ok(doc.status === 201, 'file joins its record');
+  const id = file.data.value.split('|')[0];
+  ok((await accounts.student('GET', 'attachments/' + id)).status === 200, 'own family opens the file'); ok((await accounts.teacher('GET', 'attachments/' + id)).status === 404, 'others cannot');
+  await admin('DELETE', 'records/studentDocuments/' + doc.data._id); ok((await admin('GET', 'attachments/' + id)).status === 404, 'file goes with its record');
+  const school = await admin('POST', 'workspace/schools', { name: 'Second School', campus: 'Two' }); const other = { 'x-school-id': school.data._id };
+  ok((await admin('GET', 'records/admissions', undefined, other)).data.length === 0, 'schools are separate');
+  const filled = await admin('POST', 'actions/sample-load', {}, other); ok(filled.status === 200, 'sample data loads');
+  const removed = await admin('POST', 'actions/sample-remove', {}, other); ok(removed.data.removed === filled.data.added, 'sample data is removed exactly');
+};
