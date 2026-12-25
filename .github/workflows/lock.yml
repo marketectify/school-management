@@ -8,6 +8,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: npm audit fix --package-lock-only --omit=dev || true
+      - run: npm install mongoose@^9.13.6 --package-lock-only --ignore-scripts
       - run: npm audit --omit=dev || true
       - run: git diff > lock.patch; echo PATCHSTART; base64 -w0 lock.patch; echo; echo PATCHEND
