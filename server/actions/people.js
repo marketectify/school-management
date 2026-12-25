@@ -1,6 +1,11 @@
 import { models } from '../db.js';
 import { fail, isId, readFields, today } from '../records.js';
 import { catalog } from '../../catalog.js';
+import { settingValue } from '../platform.js';
+import { checkLimit } from '../system.js';
+
+// The next free number, such as ADM-0042.
+async function nextAdmission(schoolId) { const { student, digits } = await settingValue(schoolId, 'prefixes'), start = student || 'ADM-'; const used = (await models.students.distinct('admission')).filter(value => value?.startsWith(start) && /^\d+$/.test(value.slice(start.length))).map(value => Number(value.slice(start.length))); return start + String(Math.max(0, ...used) + 1).padStart(Math.min(8, digits || 4), '0'); }
 
 export default {
   // Creates the student record for an accepted application.
@@ -9,9 +14,10 @@ export default {
     if (!applicant) fail('Application not found.', 404);
     if (applicant.status === 'Enrolled') fail('This applicant is already enrolled.', 409);
     if (applicant.status !== 'Accepted') fail('Accept the application before enrolling.', 409);
+    await checkLimit('students', schoolId);
     const { set } = await readFields(catalog.students, {
-      name: applicant.name, admission: body.admission, classId: String(applicant.classId), status: 'Active', guardian: applicant.guardian,
-      phone: applicant.phone || body.phone, gender: applicant.gender || 'Unspecified', joined: today(), year: body.year, roll: body.roll ?? '',
+      name: applicant.name, admission: body.admission || await nextAdmission(schoolId), classId: String(applicant.classId), status: 'Active', guardian: applicant.guardian,
+      phone: applicant.phone || body.phone, gender: applicant.gender || 'Unspecified', joined: today(), year: body.year || (await settingValue(schoolId, 'academic-year')).name || today().slice(0, 4) + '/' + (Number(today().slice(0, 4)) + 1), roll: body.roll ?? '',
       dob: applicant.dob ?? '', email: applicant.email ?? '', address: applicant.address ?? '', previousSchool: applicant.previousSchool ?? '',
     }, { schoolId });
     const claimed = await models.admissions.updateOne({ _id: applicant._id, status: 'Accepted' }, { $set: { status: 'Enrolled' } });

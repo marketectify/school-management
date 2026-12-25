@@ -1,6 +1,6 @@
 export const sections = [
   ["Main", [
-    ["Dashboard",[["Admin Dashboard","dashboard"],["Teacher Dashboard","preview-teacher"],["Student Dashboard","preview-student"],["Parent Dashboard","preview-parent"]],"apps"],
+    ["Dashboard",[["Admin Dashboard","dashboard"],["Teacher Dashboard","preview-teacher"],["Student Dashboard","preview-student"],["Parent Dashboard","preview-parent"],["Central Dashboard","s/central"],["AI Command Center","s/ai-command-center"],["Biometric Dashboard","s/biometric"]],"apps"],
     ["Application",[["Chat","messages"],["Call","contacts"],["Calendar","calendar"],["Email","email"],["To Do","todos"],["Notes","notes"],["File Manager","files"]],"stack"],
     ["Layouts",[["Default","!default"],["Mini","!mini"],["RTL","!rtl"],["Box","!boxed"],["Dark","!dark"]],"panel"]
   ]],
@@ -53,44 +53,44 @@ export const sections = [
     ["Certificates",[["Generate Certificates","s/generate-certificates"],["Student ID Cards","s/id-cards"],["Bonafide Certificate","s/bonafide"],["Transfer Certificate","s/transfer-certificate"],["ID Card Templates","s/card-templates"]],"certificate"]
   ]],
   ["Administration", [
-    ["Events",[["Events","calendar"],["Activities","activity"]],"calendarPlus"],
-    ["Multi School",[["Tenant Settings"],["Subscription Plans"],["Plan Features"],["Usage Limits"],["Branch Management","#schools"],["Franchise Setup"],["Central Dashboard","dashboard"]],"school"],
-    ["Mobile App",[["App Settings"],["API Keys"],["Push Configurations"]],"phoneDevice"]
+    ["Events",[["Events","s/events"],["Activities","activity"]],"calendarPlus"],
+    ["Multi School",[["Tenant Settings","s/tenant-settings"],["Subscription Plans","s/subscription-plans"],["Plan Features","s/plan-features"],["Usage Limits","s/usage-limits"],["Branch Management","s/branches"],["Franchise Setup","s/franchises"],["Central Dashboard","s/central"]],"school"],
+    ["Mobile App",[["App Settings","set/app"],["Website","set/website"],["API Keys","s/api-keys"],["Push Configurations","set/push"]],"phoneDevice"]
   ]],
   ["Settings", [
-    ["General",[["School Profile","set/school-profile"],["Academic Year","#year"],["Preferences","#layouts"]],"settings"],
-    ["Account & Security",[["Profile","profile"],["Security"],["OTP"],["Social Authentication"],["Session Management"],["Login Activity"],["Activity Logs","activity"]],"lock"],
-    ["Academic",[["School Settings"],["Class Settings"],["Subject Settings"],["Grading Rules"],["Academic Settings"],["Religion"],["Section Settings"],["Library Settings","set/library-settings"],["Timetable Settings"],["Exam Settings","set/exam-settings"]],"cap"],
-    ["Financial Settings",[["Payment Settings","set/payment-settings"],["Payment Gateways"],["Tax Rates","s/tax-rates"],["Invoice Settings","set/invoice-settings"],["Fee Rules","s/fee-rules"],["Discount Rules","s/discount-rules"]],"wallet"],
-    ["Communication",[["Email Settings"],["Email Templates","s/email-templates"],["SMS Settings"],["OTP"],["GDPR Cookies"]],"mail"],
-    ["Localization",[["Language"],["Localization","set/localization"],["Prefixes"]],"globe"],
-    ["Integrations",[["Connected Apps"],["API Keys"],["Webhooks"]],"plug"],
-    ["Appearance",[["Theme Settings","#layouts"],["Custom Fields"]],"palette"],
-    ["System",[["Backup & Restore"],["Storage"],["Ban IP"],["GDPR"],["Logs","activity"],["Cache"],["Maintenance Mode"],["Sample Data","s/sample-data"]],"server"]
+    ["General",[["School Profile","set/school-profile"],["Academic Year","s/academic-year"],["Preferences","s/preferences"]],"settings"],
+    ["Account & Security",[["Profile","profile"],["Security","s/security"],["Security Policy","set/security"],["OTP","s/otp"],["Social Authentication","s/social-authentication"],["Session Management","s/sessions"],["Login Activity","s/login-activity"],["Activity Logs","s/activity-logs"]],"lock"],
+    ["Academic",[["School Settings","set/school-settings"],["Class Settings","set/class-settings"],["Subject Settings","set/subject-settings"],["Grading Rules","s/grade-setup"],["Academic Settings","set/academic-settings"],["Religion","s/religions"],["Section Settings","set/section-settings"],["Library Settings","set/library-settings"],["Timetable Settings","set/timetable-settings"],["Exam Settings","set/exam-settings"]],"cap"],
+    ["Financial Settings",[["Payment Settings","set/payment-settings"],["Payment Gateways","s/payment-gateways"],["Tax Rates","s/tax-rates"],["Invoice Settings","set/invoice-settings"],["Fee Rules","s/fee-rules"],["Discount Rules","s/discount-rules"]],"wallet"],
+    ["Communication",[["Email Settings","s/email-settings"],["Email Templates","s/email-templates"],["SMS Settings","set/sms-settings"],["OTP","s/otp"],["GDPR Cookies","set/cookies"]],"mail"],
+    ["Localization",[["Language","s/languages"],["Localization","set/localization"],["Prefixes","set/prefixes"]],"globe"],
+    ["Integrations",[["Connected Apps","s/connected-apps"],["API Keys","s/api-keys"],["Webhooks","s/webhooks"]],"plug"],
+    ["Appearance",[["Theme Settings","set/theme"],["Custom Fields","s/custom-fields"]],"palette"],
+    ["System",[["Backup & Restore","s/backup"],["Storage","s/storage"],["Ban IP","s/ban-ip"],["GDPR","s/gdpr"],["Logs","s/system-logs"],["Cache","s/cache"],["Maintenance Mode","set/maintenance"],["Sample Data","s/sample-data"]],"server"]
   ]],
   ["CMS & Pages", [
-    ["Pages",null,"file"],
-    ["Blog",[["All Blogs"],["Add Blog"],["Categories"],["Comments"],["Tags"]],"edit"],
-    ["Location",[["Countries"],["States"],["Cities"]],"pinMap"],
-    ["Testimonials",null,"quote"],
-    ["FAQ",null,"help"],
+    ["Pages","s/pages","file"],
+    ["Blog",[["All Blogs","s/blogs"],["Add Blog","s/blogs+"],["Categories","s/blog-categories"],["Comments","s/blog-comments"],["Tags","s/blog-tags"]],"edit"],
+    ["Location",[["Countries","s/countries"],["States","s/states"],["Cities","s/cities"]],"pinMap"],
+    ["Testimonials","s/testimonials","quote"],
+    ["FAQ","s/faq","help"],
     ["Support",[["Contact Messages","s/contact-messages"],["Tickets","tickets"]],"headphones"],
-    ["Profile",[["User Profile","profile"],["Blank Page"]],"profile"],
-    ["Authentication",[["Login",[["Cover"],["Illustration"],["Basic"]]],["Register",[["Cover"],["Illustration"],["Basic"]]],["Forgot Password",[["Cover"],["Illustration"],["Basic"]]],["Reset Password",[["Cover"],["Illustration"],["Basic"]]],["Email Verification",[["Cover"],["Illustration"],["Basic"]]],["2 Step Verification",[["Cover"],["Illustration"],["Basic"]]],["Lock Screen"]],"lock"],
-    ["Error Pages",[["404 Error"],["500 Error"],["Coming Soon"],["Under Maintenance"]],"alert"]
+    ["Profile",[["User Profile","profile"],["Blank Page","s/blank"]],"profile"],
+    ["Authentication",[["Login",[["Cover","s/auth-login-cover"],["Illustration","s/auth-login-illustration"],["Basic","s/auth-login-basic"]]],["Register",[["Cover","s/auth-register-cover"],["Illustration","s/auth-register-illustration"],["Basic","s/auth-register-basic"]]],["Forgot Password",[["Cover","s/auth-forgot-password-cover"],["Illustration","s/auth-forgot-password-illustration"],["Basic","s/auth-forgot-password-basic"]]],["Reset Password",[["Cover","s/auth-reset-password-cover"],["Illustration","s/auth-reset-password-illustration"],["Basic","s/auth-reset-password-basic"]]],["Email Verification",[["Cover","s/auth-email-verification-cover"],["Illustration","s/auth-email-verification-illustration"],["Basic","s/auth-email-verification-basic"]]],["2 Step Verification",[["Cover","s/auth-2-step-verification-cover"],["Illustration","s/auth-2-step-verification-illustration"],["Basic","s/auth-2-step-verification-basic"]]],["Lock Screen","s/lock"]],"lock"],
+    ["Error Pages",[["404 Error","s/error-404"],["500 Error","s/error-500"],["Coming Soon","s/error-soon"],["Under Maintenance","s/error-work"]],"alert"]
   ]],
   ["UI Interface", [
-    ["Base UI",[["Alerts"],["Accordion"],["Avatar"],["Badges"],["Buttons"],["Button Group"],["Breadcrumb"],["Card"],["Carousel"],["Collapse"],["Dropdowns"],["Grid"],["Images"],["Links"],["List Group"],["Modals"],["Offcanvas"],["Pagination"],["Popovers"],["Progress"],["Placeholders"],["Workspace"],["Attendance"],["Spinner"],["Tabs"],["Tooltips"],["Typography"]],"apps"],
-    ["Dashboard UI",[["Statistics"],["Widgets"],["Lists"],["Activity"],["Analytics"],["Insights"],["Actions"],["Dashboard Cards"]],"grid"],
-    ["Advanced UI",[["Clipboard"],["Drag & Drop"],["Scrollbar"],["Sweet Alerts"],["Lightbox"]],"sliders"],
-    ["Charts",[["Apex Charts"],["Chart C3"],["Chart Js"],["Morris Charts"],["Flot Charts"],["Peity Charts"]],"chartLine"],
-    ["Icons",[["Fontawesome Icons"],["Feather Icons"],["Ionic Icons"],["Material Icons"],["Pe7 Icons"],["Simpleline Icons"],["Themify Icons"],["Weather Icons"],["Typicon Icons"],["Flag Icons"]],"badge"],
-    ["Forms",[["Form Elements",[["Basic Inputs"],["Checkbox & Radios"],["Input Groups"],["Grid & Gutters"],["Form Select"],["Input Masks"],["File Uploads"]]],["Layouts",[["Horizontal Form"],["Vertical Form"],["Floating Labels"]]],["Form Validation"],["Select2"],["Form Wizard"]],"form"],
-    ["Tables",[["Basic Tables"],["Data Table"]],"table"]
+    ["Base UI",[["Alerts","s/ui-alerts"],["Accordion","s/ui-accordion"],["Avatar","s/ui-avatar"],["Badges","s/ui-badges"],["Buttons","s/ui-buttons"],["Button Group","s/ui-button-group"],["Breadcrumb","s/ui-breadcrumb"],["Card","s/ui-card"],["Carousel","s/ui-carousel"],["Collapse","s/ui-collapse"],["Dropdowns","s/ui-dropdowns"],["Grid","s/ui-grid"],["Images","s/ui-images"],["Links","s/ui-links"],["List Group","s/ui-list-group"],["Modals","s/ui-modals"],["Offcanvas","s/ui-offcanvas"],["Pagination","s/ui-pagination"],["Popovers","s/ui-popovers"],["Progress","s/ui-progress"],["Placeholders","s/ui-placeholders"],["Workspace","s/ui-workspace"],["Attendance","s/ui-attendance"],["Spinner","s/ui-spinner"],["Tabs","s/ui-tabs"],["Tooltips","s/ui-tooltips"],["Typography","s/ui-typography"]],"apps"],
+    ["Dashboard UI",[["Statistics","s/ui-statistics"],["Widgets","s/ui-widgets"],["Lists","s/ui-lists"],["Activity","s/ui-activity"],["Analytics","s/ui-analytics"],["Insights","s/ui-insights"],["Actions","s/ui-actions"],["Dashboard Cards","s/ui-dashboard-cards"]],"grid"],
+    ["Advanced UI",[["Clipboard","s/ui-clipboard"],["Drag & Drop","s/ui-drag-drop"],["Scrollbar","s/ui-scrollbar"],["Sweet Alerts","s/ui-sweet-alerts"],["Lightbox","s/ui-lightbox"]],"sliders"],
+    ["Charts",[["Apex Charts","s/ui-apex-charts"],["Chart C3","s/ui-chart-c3"],["Chart Js","s/ui-chart-js"],["Morris Charts","s/ui-morris-charts"],["Flot Charts","s/ui-flot-charts"],["Peity Charts","s/ui-peity-charts"]],"chartLine"],
+    ["Icons",[["Fontawesome Icons","s/ui-fontawesome-icons"],["Feather Icons","s/ui-feather-icons"],["Ionic Icons","s/ui-ionic-icons"],["Material Icons","s/ui-material-icons"],["Pe7 Icons","s/ui-pe7-icons"],["Simpleline Icons","s/ui-simpleline-icons"],["Themify Icons","s/ui-themify-icons"],["Weather Icons","s/ui-weather-icons"],["Typicon Icons","s/ui-typicon-icons"],["Flag Icons","s/ui-flag-icons"]],"badge"],
+    ["Forms",[["Form Elements",[["Basic Inputs","s/ui-basic-inputs"],["Checkbox & Radios","s/ui-checkbox-radios"],["Input Groups","s/ui-input-groups"],["Grid & Gutters","s/ui-grid-gutters"],["Form Select","s/ui-form-select"],["Input Masks","s/ui-input-masks"],["File Uploads","s/ui-file-uploads"]]],["Layouts",[["Horizontal Form","s/ui-horizontal-form"],["Vertical Form","s/ui-vertical-form"],["Floating Labels","s/ui-floating-labels"]]],["Form Validation","s/ui-form-validation"],["Select2","s/ui-select2"],["Form Wizard","s/ui-form-wizard"]],"form"],
+    ["Tables",[["Basic Tables","s/ui-basic-tables"],["Data Table","s/ui-data-table"]],"table"]
   ]],
   ["Help", [
-    ["Documentation",null,"book"],
-    ["Changelog",[["v2.0"]],"history"],
-    ["Multi Level",[["Multilevel 1"],["Multilevel 2",[["Multilevel 2.1"],["Multilevel 2.2",[["Multilevel 2.2.1"],["Multilevel 2.2.2"]]]]]],"layers"]
+    ["Documentation","s/documentation","book"],
+    ["Changelog",[["v2.0","s/changelog"]],"history"],
+    ["Multi Level",[["Multilevel 1","s/help-multilevel-1"],["Multilevel 2",[["Multilevel 2.1","s/help-multilevel-2-1"],["Multilevel 2.2",[["Multilevel 2.2.1","s/help-multilevel-2-2-1"],["Multilevel 2.2.2","s/help-multilevel-2-2-2"]]]]]],"layers"]
   ]]
 ];

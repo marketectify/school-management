@@ -1,0 +1,6 @@
+// Choices kept on this device only.
+export const readPreferences = () => { try { return JSON.parse(localStorage.getItem('school-preferences')) ?? {}; } catch { return {}; } };
+export const savePreferences = value => { try { localStorage.setItem('school-preferences', JSON.stringify(value)); } catch { /* private window */ } applyPreferences(value); dispatchEvent(new Event('school-preferences')); };
+export const applyPreferences = (value = readPreferences()) => { const root = document.documentElement; root.style.fontSize = { large: '112.5%', xlarge: '125%' }[value.font] ?? ''; root.classList.toggle('sx-tight', value.density === 'tight'); root.classList.toggle('sx-still', value.motion === 'off'); };
+export const shades = { Indigo: '#4354db', Blue: '#1f6feb', Green: '#17794e', Teal: '#0c7f86', Maroon: '#8c2540', Purple: '#6a35c9', Orange: '#c2570c' };
+export const applyTheme = theme => { const root = document.documentElement, color = shades[theme?.color]; for (const name of ['--brand', '--am-blue']) color && theme.color !== 'Indigo' ? root.style.setProperty(name, color) : root.style.removeProperty(name); root.classList.toggle('sx-themed', Boolean(color) && theme.color !== 'Indigo'); root.classList.toggle('sx-square', theme?.radius === 'Square'); };

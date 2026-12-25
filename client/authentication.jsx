@@ -260,7 +260,8 @@ export default function Authentication({ onLogin }) {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [now, setNow] = useState(Date.now()),
-    [draft, setDraft] = useState({});
+    [draft, setDraft] = useState({}),
+    [needCode, setNeedCode] = useState(false);
   useEffect(() => {
     api("auth/config").then(setConfig, () =>
       setConfig({ email: false, google: false }),
@@ -337,7 +338,16 @@ export default function Authentication({ onLogin }) {
     const values = Object.fromEntries(new FormData(e.currentTarget));
     try {
       if (mode === "login") {
-        onLogin(await api("auth/login", "POST", values));
+        try {
+          onLogin(await api("auth/login", "POST", values));
+        } catch (problem) {
+          if (problem.needCode && !needCode) {
+            setNeedCode(true);
+            setNotice(problem.message);
+            return;
+          }
+          throw problem;
+        }
         return;
       }
       if (mode === "signup") {
@@ -572,6 +582,17 @@ export default function Authentication({ onLogin }) {
                     required
                     maxLength={128}
                   />
+                  {needCode && (
+                    <Field
+                      label="Code from your authenticator app, or a backup code"
+                      name="code"
+                      icon="key"
+                      autoComplete="one-time-code"
+                      placeholder="6 digits"
+                      required
+                      maxLength={20}
+                    />
+                  )}
                 </>
               )}
               {mode === "signup" && (

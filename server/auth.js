@@ -8,9 +8,11 @@ import { promisify } from "node:util";
 import { Session, User } from "./db.js";
 import { AdminRole } from "./admin-models.js";
 import { systemRoles } from "../administration.js";
+import { noteLogin } from "./login-events.js";
 
 const scrypt = promisify(derive);
-const duration = 8 * 60 * 60 * 1000;
+// Changed by the Security Policy page; these are the defaults.
+export const policy = { hours: 8, attempts: 20 };
 const cookie = "school_session";
 const options = {
   httpOnly: true,
@@ -19,6 +21,7 @@ const options = {
   path: "/",
 };
 const digest = (token) => createHash("sha256").update(token).digest("hex");
+export const sessionDigest = (req) => digest(readToken(req) ?? "");
 const readToken = (req) =>
   req.headers.cookie?.match(
     /(?:^|;\s*)school_session=([a-f0-9]{64})(?:;|$)/,
@@ -86,19 +89,38 @@ export function createLogin({
     const value = identifier.trim().toLowerCase();
     const user = await Users.findOne(
       value.includes("@") ? { email: value } : { username: value },
-    ).select("+passwordHash");
+    ).select("+passwordHash +totpSecret +totpBackup +totpStep");
     const valid = await verifyPassword(
       password,
       user?.passwordHash ?? fallbackHash,
     );
-    if (!user || !valid)
+    if (!user || !valid) {
+      noteLogin(req, value, false, "Wrong password");
       return res
         .status(401)
         .json({ message: "Email, username or password is incorrect." });
-    if (!(await loadAccess(user)))
+    }
+    if (!(await loadAccess(user))) {
+      noteLogin(req, user.email, false, "Account not active");
       return res.status(403).json({
         message: "This account is not active. Contact your administrator.",
       });
+    }
+    if (user.totpOn) {
+      const { acceptCode } = await import("./two-step.js");
+      const code = req.body?.code;
+      if (!code)
+        return res
+          .status(401)
+          .json({ needCode: true, message: "Enter the code from your authenticator app." });
+      if (!(await acceptCode(Users, user, code))) {
+        noteLogin(req, user.email, false, "Wrong two step code");
+        return res
+          .status(401)
+          .json({ needCode: true, message: "That code is not correct." });
+      }
+    }
+    noteLogin(req, user.email, true);
     await session(req, res, user, { Users, Sessions });
     res.json(publicUser(user));
   };
@@ -113,7 +135,10 @@ export async function establishSession(
   const previous = readToken(req);
   if (previous) await Sessions.deleteOne({ digest: digest(previous) });
   const token = randomBytes(32).toString("hex");
+  const duration = policy.hours * 60 * 60 * 1000;
+  const agent = String(req.headers?.["user-agent"] ?? "").slice(0, 300);
   await Sessions.create({
+    ...(agent ? { agent, ip: String(req.headers["x-forwarded-for"] ?? "").split(",").at(-1).trim().slice(0, 60) } : {}),
     digest: digest(token),
     userId: user.id || user._id,
     version: user.sessionVersion || 0,

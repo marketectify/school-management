@@ -1,4 +1,6 @@
 import nodemailer from 'nodemailer';
+import mongoose from 'mongoose';
+import { settingsForms } from '../../modules/index.js';
 import { models, User } from '../db.js';
 import { fail, isId, today } from '../records.js';
 import { recordActivity } from '../workspace.js';
@@ -68,7 +70,9 @@ export async function runRules(schoolId = null) {
 }
 // Sends what is due. Each broadcast is claimed first, so two servers never send it twice.
 export async function runDue() {
+  const push = { ...settingsForms.push.defaults, ...((await mongoose.model('SchoolSetting').findOne({ schoolId: null, key: 'push' }).lean())?.value ?? {}) };
   const now = today(), clock = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: process.env.SCHOOL_TIMEZONE || 'Asia/Karachi' });
   for (const due of await models.broadcasts.find({ status: 'Scheduled', $or: [{ date: { $lt: now } }, { date: now, time: { $lte: clock } }, { date: now, time: { $in: [null, ''] } }] })) { const row = await models.broadcasts.findOneAndUpdate({ _id: due._id, status: 'Scheduled' }, { $set: { status: 'Sent' } }, { new: true }); if (!row) continue; const result = await deliver(row, row.schoolId ?? null).catch(error => ({ sent: 0, notes: 'Not sent: ' + error.message })); await models.broadcasts.updateOne({ _id: row._id }, { $set: result }); }
-  for (const schoolId of await models.workflowRules.distinct('schoolId', { status: 'Active' }).then(ids => ids.length ? ids : [])) await runRules(schoolId ?? null); if (await models.workflowRules.exists({ schoolId: null, status: 'Active' })) await runRules(null);
+  const quiet = push.from && push.to && (push.from > push.to ? clock >= push.from || clock < push.to : clock >= push.from && clock < push.to); if (quiet || push.enabled === 'Off') return;
+  const schools = new Set((await models.workflowRules.find({ status: 'Active' }).select('schoolId').lean()).map(row => row.schoolId ? String(row.schoolId) : '')); for (const id of schools) await runRules(id ? new mongoose.Types.ObjectId(id) : null);
 }

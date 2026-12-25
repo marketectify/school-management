@@ -5,5 +5,6 @@ import finance from './finance.js';
 import campus from './campus.js';
 import communication from './communication.js';
 import reports from './reports.js';
+import languages from './languages.js';
 import sample from './sample.js';
-export const actions = { ...people, ...academic, ...hr, ...finance, ...campus, ...communication, ...reports, ...sample };
+export const actions = { ...people, ...academic, ...hr, ...finance, ...campus, ...communication, ...reports, ...languages, ...sample };

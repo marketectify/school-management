@@ -15,6 +15,10 @@ export const User = mongoose.model('User', new mongoose.Schema({
   googleSub: { type:String, maxlength:255 },
   emailVerifiedAt: Date,
   sessionVersion: { type:Number, default:0 },
+  totpOn: { type:Boolean },
+  totpSecret: { type:String, select:false },
+  totpBackup: { type:[String], select:false, default:undefined },
+  totpStep: { type:Number, select:false },
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: roles, required: true },
   roleId: { type: String, default: null },
@@ -33,6 +37,8 @@ export const Session = mongoose.model('Session', new mongoose.Schema({
   digest: { type: String, required: true, unique: true },
   userId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
   version: { type:Number, default:0 },
+  agent: { type:String, maxlength:300 },
+  ip: { type:String, maxlength:60 },
   expiresAt: { type: Date, required: true, expires: 0 },
 }));
 

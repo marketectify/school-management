@@ -7,6 +7,7 @@ import { settingsForms } from '../modules/index.js';
 import { fail, isId, readFields } from './records.js';
 import { actions } from './actions/index.js';
 import { recordActivity } from './workspace.js';
+import { announce, refreshLive } from './system.js';
 
 const objectId = mongoose.Schema.Types.ObjectId;
 export const Setting = mongoose.model('SchoolSetting', new mongoose.Schema({
@@ -40,6 +41,7 @@ export function platformRoutes(scopedRecords) {
     const { set } = await readFields(form, req.body, { schoolId: req.schoolId ?? null });
     await Setting.updateOne({ schoolId: req.schoolId ?? null, key: req.params.key }, { $set: { value: set, by: req.user.name } }, { upsert: true });
     await recordActivity(req.user._id, 'Settings changed: ' + form.title).catch(() => {});
+    await refreshLive();
     res.json(set);
   });
   router.post('/actions/:name', async (req, res) => {
@@ -51,6 +53,8 @@ export function platformRoutes(scopedRecords) {
       (!may(action.resource, action.level) || (action.needs ?? []).some(need => !allowed(req.user, ...need.split('.'))))) fail('Your role does not allow this action.', 403);
     const result = await action.run({ user: req.user, schoolId: req.schoolId ?? null, body: req.body ?? {}, scope: key => scopedRecords(req, key) });
     await recordActivity(req.user._id, (action.title ?? req.params.name) + ' completed').catch(() => {});
+    const event = { enrol: 'Student added', collect: 'Payment received', 'attendance-sheet': 'Attendance saved' }[req.params.name];
+    if (event) announce(event, req.schoolId ?? null, req.params.name === 'attendance-sheet' ? { kind: req.body.kind, date: req.body.date, saved: result.saved } : result).catch(() => {});
     res.json(result ?? {});
   });
   router.post('/attachments', async (req, res) => {

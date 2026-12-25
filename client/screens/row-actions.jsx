@@ -11,7 +11,7 @@ export const rowActions = {
   gradeHomework: { label: 'Check class', icon: 'clipboard', allow: user => user.role !== 'student' && user.role !== 'parent', run: (row, body, { go }) => { go('s/homework-check', false, { id: row._id }); return false; } },
   profile: { label: 'Open profile', icon: 'profile', run: (row, body, { go, store }) => { go('person/' + (store.list('teachers').some(item => item._id === row._id) ? 'teachers' : 'staff'), false, { id: row._id }); return false; } },
   enrol: { label: 'Enrol', icon: 'userPlus', when: row => row.status === 'Accepted', allow: user => user.role === 'admin' && allowed(user, 'students', 'create'),
-    text: 'Creates the student record from this application.', ask: f('admission|Admission number; year|Academic year; roll|Roll number|text?; phone|Contact number (if missing above)|text?'),
+    text: 'Creates the student record from this application.', ask: f('admission|Admission number (leave empty for the next one)|text?; year|Academic year; roll|Roll number|text?; phone|Contact number (if missing above)|text?'),
     values: (row, { settings }) => ({ year: settings['academic-year']?.name ?? new Date().getFullYear() + '/' + (new Date().getFullYear() + 1), phone: row.phone }),
     run: async (row, body, { say }) => { await act('enrol', { ...body, id: row._id }); say(row.name + ' is now a student.'); } },
 };

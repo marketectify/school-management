@@ -27,6 +27,10 @@ import { allowed } from '../administration.js';
 import { Modal } from './admin-ui.jsx';
 import { FieldForm, SettingsContext } from './screens/kit.jsx';
 import { settingsForms } from '../modules/index.js';
+import { LockScreen, SiteShell, Words } from './screens/shell.jsx';
+import { applyPreferences, readPreferences } from './screens/preferences.js';
+import { setDialCode } from './screens/hr.jsx';
+applyPreferences();
 const ScreenPage = React.lazy(() => import('./screens/screen.jsx').then(module => ({ default: module.ScreenPage })));
 const SettingsPage = React.lazy(() => import('./screens/settings.jsx'));
 const PersonProfile = React.lazy(() => import('./screens/profile.jsx'));
@@ -200,7 +204,7 @@ function SchoolCrest() {
 }
 
 // The open page is kept in the address, so refresh and the back button work.
-const pageFromAddress = () => { const key = decodeURIComponent(location.hash.replace(/^#\/?/, '')); return /^[\w/-]{1,60}$/.test(key) && !key.startsWith('person/') && key !== 'module-info' ? key : 'dashboard'; };
+const pageFromAddress = () => { if (!location.hash) { const first = readPreferences().landing; if (first && !sessionStorage.getItem('school-opened')) { sessionStorage.setItem('school-opened', '1'); return first; } } const key = decodeURIComponent(location.hash.replace(/^#\/?/, '')); return /^[\w/-]{1,60}$/.test(key) && !key.startsWith('person/') && key !== 'module-info' ? key : 'dashboard'; };
 
 function Workspace({ user, onLogout, onUserChange }) {
   const dashboard = useData('dashboard');
@@ -226,7 +230,13 @@ function Workspace({ user, onLogout, onUserChange }) {
   const [addingSchool,setAddingSchool] = useState(false);
   const [refresh,setRefresh] = useState(0);
   const [settings,setSettings] = useState({});
-  const reloadSettings = () => api('settings').then(setSettings, () => setSettings({}));
+  const reloadSettings = () => api('settings').then(value => { setSettings(value); setDialCode(value['sms-settings']?.code); }, () => setSettings({}));
+  const [words,setWords] = useState({});
+  const [rtlWords,setRtlWords] = useState(false);
+  const [locked,setLocked] = useState(() => sessionStorage.getItem('school-locked') === '1');
+  const lock = value => { value ? sessionStorage.setItem('school-locked','1') : sessionStorage.removeItem('school-locked'); setLocked(value); };
+  const reloadWords = () => { const id = readPreferences().language; if (!id) { setWords({}); return; } Promise.all([api('records/phrases'), api('records/languages')]).then(([rows, list]) => { setWords(Object.fromEntries(rows.filter(row => row.languageId === id).map(row => [row.name, row.text]))); setRtlWords(list.find(row => row._id === id)?.rtl === 'Yes'); }, () => setWords({})); };
+  useEffect(() => { reloadWords(); addEventListener('school-preferences', reloadWords); return () => removeEventListener('school-preferences', reloadWords); }, [school]);
   useEffect(() => { reloadSettings(); }, [school]);
   const modules = Object.keys(dashboard.data ?? {});
   const campus = schools.find(row => row._id === school);
@@ -275,7 +285,8 @@ function Workspace({ user, onLogout, onUserChange }) {
     try { await api('auth/logout','POST',{}); localStorage.removeItem('school-campus'); onLogout(); }
     catch (err) { setError(err.message); }
   }
-  return <SettingsContext.Provider value={{ settings, reloadSettings }}><div className={'layout ' + layout} dir={layout === 'rtl' ? 'rtl' : 'ltr'}>
+  if (locked) return <LockScreen user={user} unlock={() => lock(false)} logout={() => { lock(false); logout(); }} />;
+  return <SettingsContext.Provider value={{ settings, reloadSettings, reloadWords }}><Words.Provider value={words}><div className={'layout ' + layout} dir={layout === 'rtl' ? 'rtl' : 'ltr'}>
     {nav && <button type="button" className="sidebar-backdrop" aria-label="Close school menu" onClick={() => setNav(false)} />}
     <aside id="school-sidebar" className={'preskool-sidebar' + (nav ? ' open' : '')}><div className="sidebar-brand"><Brand />
       <button type="button" className="sidebar-compact-toggle" aria-pressed={layout === 'mini'} aria-label="Toggle compact sidebar" onClick={() => setDisplay(layout === 'mini' ? 'default' : 'mini')}><Icon name={layout === 'mini' ? 'panelCompact' : 'menu'} /></button>
@@ -321,7 +332,7 @@ function Workspace({ user, onLogout, onUserChange }) {
         : view.key === 'activity' ? <ActivityPage /> : view.key === 'profile' ? <><h1>My Profile</h1><section className="panel"><h2>{user.name}</h2><p>{user.email}</p><span className="pill">{user.role}</span></section><AccountSecurity user={user} finish={logout} updated={onUserChange}/>{view.target?.security && <section className="panel"><h2>Privacy &amp; Security</h2><p>Signed in as {user.email}.</p><button onClick={logout}>Sign out of this session</button></section>}</>
         : view.key.startsWith('set/') && settingsForms[view.key.slice(4)] ? <SettingsPage key={view.revision} id={view.key.slice(4)} user={user} go={go} />
         : view.key.startsWith('person/') ? <PersonProfile key={view.revision} kind={view.key.slice(7)} id={view.target?.id} user={user} back={() => go(view.key.slice(7))} />
-        : view.key.startsWith('s/') || (Object.hasOwn(catalog, view.key) && !ownPages.includes(view.key) && !drilled(view.target)) ? <ScreenPage key={view.revision + school} view={view} user={user} go={go} year={year} />
+        : view.key.startsWith('s/') || (Object.hasOwn(catalog, view.key) && !ownPages.includes(view.key) && !drilled(view.target)) ? <ScreenPage key={view.revision + school} view={view} user={user} go={go} year={year} logout={logout} onUserChange={onUserChange} lock={() => lock(true)} />
         : !Object.hasOwn(catalog, view.key) ? <ModuleInfo title="Page not found" />
         : <Records key={view.revision} module={view.key} user={user} initialAdd={view.add} year={year} target={view.target} />}
       </React.Suspense></main>
@@ -332,7 +343,7 @@ function Workspace({ user, onLogout, onUserChange }) {
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions"><button type="button" onClick={() => setAddingSchool(false)}>Cancel</button><button className="primary">Add school</button></div></form>
       </section></div>}
-  </div></SettingsContext.Provider>;
+  </div></Words.Provider></SettingsContext.Provider>;
 }
 
 function App() {
@@ -351,4 +362,4 @@ function App() {
   </>;
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<><App /><SiteShell /></>);
