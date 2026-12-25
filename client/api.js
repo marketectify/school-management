@@ -21,7 +21,7 @@ export async function api(path, method = 'GET', body) {
     const message = data?.message || (response.status >= 500
       ? 'The API is unavailable. Check the backend terminal and MongoDB connection.'
       : 'Request failed (HTTP ' + response.status + ').');
-    throw Object.assign(new Error(message), { status: response.status });
+    throw Object.assign(new Error(message), { status: response.status, needCode: data?.needCode, maintenance: data?.maintenance });
   }
   if (data === undefined) throw new Error('The server returned an invalid response.');
   return data;

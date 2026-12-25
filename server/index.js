@@ -10,11 +10,14 @@ import { resolve } from 'node:path';
 import { frontendDirectory } from './frontend.js';
 import { catalog, roles } from '../catalog.js';
 import { connect, models, Session, User } from './db.js';
+import { announce, checkLimit, clientIp, guard, hookEvents, maintenance, publicRoutes, refreshLive, systemRoutes } from './system.js';
+import { siteRoutes } from './site.js';
 import { runDue } from './actions/communication.js';
-import { Attachment, platformRoutes, Setting } from './platform.js';
+import { settingsForms } from '../modules/index.js';
+import { Attachment, platformRoutes, Setting, settingValue } from './platform.js';
 import { readFields, updateOf } from './records.js';
 import { after, before, removed as cleared } from './effects.js';
-import { hashPassword, login, logout, publicUser, requireUser, loadAccess } from './auth.js';
+import { hashPassword, login, logout, policy, publicUser, requireUser, loadAccess } from './auth.js';
 import { administrationRoutes } from './administration.js';
 import { allowed } from '../administration.js';
 import { verificationRoutes, validUsername } from './verification.js';
@@ -23,8 +26,9 @@ import { recoverAdministrator } from './admin-recovery.js';
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
-app.use(['/api/workspace/assignment-file', '/api/workspace/files', '/api/attachments'], express.json({ limit: '3mb' }));
+app.use(['/api/workspace/assignment-file', '/api/workspace/files', '/api/attachments', '/api/system/restore'], express.json({ limit: '3mb' }));
 app.use('/api', express.json({ limit: '100kb' }));
+app.use('/api', guard);
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
@@ -43,10 +47,12 @@ app.get('/api/health', (_req, res) => {
   const ready = mongoose.connection.readyState === 1;
   res.status(ready ? 200 : 503).json({ ready });
 });
-app.post('/api/auth/login', rateLimit({ windowMs: 15 * 60_000, limit: 20, message: { message: 'Too many attempts. Try again later.' } }), login);
+app.post('/api/auth/login', rateLimit({ windowMs: 15 * 60_000, limit: () => policy.attempts, skipSuccessfulRequests: true, keyGenerator: req => clientIp(req) || 'unknown', message: { message: 'Too many attempts. Try again later.' } }), login);
 app.post('/api/auth/logout', logout);
 app.use('/api/auth', verificationRoutes({User,Session}));
+app.use('/api/public', rateLimit({ windowMs: 60_000, limit: 120, message: { message: 'Too many requests. Try again in a minute.' } }), publicRoutes());
 app.use('/api', requireUser);
+app.use('/api', maintenance);
 app.use('/api/admin', administrationRoutes({ User, Session, models }));
 app.use('/api/workspace', (req,res,next) => {
   const resource = req.path.startsWith('/schools') ? 'schools' : 'workspace';
@@ -167,6 +173,7 @@ app.get('/api/dashboard', async (req, res) => {
   res.json(Object.fromEntries(entries.filter(Boolean)));
 });
 
+app.use('/api/system', systemRoutes());
 app.use('/api', platformRoutes(scopedRecords));
 
 const familyRoles = ['student', 'parent'];
@@ -218,7 +225,7 @@ async function validatedFields(req, existing) {
   if (req.record.key === 'fleet' && (result.onTime > result.trips || result.riders > result.seats)) throw Object.assign(new Error('On-time trips and occupied seats must fit their totals.'), { status: 400 });
   if (result.start && result.end && result.end <= result.start) throw Object.assign(new Error('End time must follow start time.'), { status: 400 });
   // A rule may refuse the change or fill in calculated values.
-  Object.assign(change.set, await before[key]?.({ record: result, existing, schoolId: req.schoolId ?? null, user: req.user }));
+  Object.assign(change.set, await before[key]?.({ record: result, existing, schoolId: req.schoolId ?? null, user: req.user, req }));
   for (const name of Object.keys(change.set)) delete change.unset[name];
   return change;
 }
@@ -226,10 +233,12 @@ async function validatedFields(req, existing) {
 const logged = (req, title) => recordActivity(req.user._id, title).catch(error => console.error(error.name));
 app.post('/api/records/:collection', async (req, res) => {
   const { key, model, definition } = req.record;
+  if (!definition.personal) await checkLimit(key, req.schoolId ?? null);
   const ownership = definition.personal ? { ownerId: req.user._id } : { schoolId: req.schoolId ?? null };
   const record = await model.create({ ...(await validatedFields(req)).set, ...ownership });
   await logged(req, definition.label + ': ' + (record.name ?? 'new record'));
   await after[key]?.({ record, existing: null, schoolId: req.schoolId ?? null, user: req.user });
+  if (hookEvents[key]) announce(hookEvents[key], req.schoolId ?? null, record).catch(() => {});
   res.status(201).json(record);
 });
 async function change(req, res) {
@@ -271,9 +280,16 @@ app.delete('/api/records/:collection/:id', async (req, res) => {
   res.sendStatus(204);
 });
 
+app.use('/site', siteRoutes());
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
 const dist = frontendDirectory;
 if (existsSync(dist)) {
+  // Lets a phone add the software to its home screen with the school's own name and colour.
+  app.get('/manifest.webmanifest', async (_req, res) => {
+    const app_ = mongoose.connection.readyState === 1 ? await settingValue(null, 'app') : settingsForms.app.defaults;
+    const color = { Indigo: '#4354db', Blue: '#1f6feb', Green: '#17794e', Teal: '#0c7f86', Maroon: '#8c2540', Purple: '#6a35c9', Orange: '#c2570c' }[app_.color] ?? '#4354db';
+    res.type('application/manifest+json').send(JSON.stringify({ name: app_.name || 'School Management', short_name: app_.short || 'School', start_url: '/', display: 'standalone', background_color: '#ffffff', theme_color: color, icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] }));
+  });
   const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
   app.get(['/social-preview-v1.png', '/social-preview-v2.jpg'], (req, res) => {
     res.set({
@@ -335,6 +351,7 @@ try {
   // Scheduled messages and workflow rules. The host may sleep, so a missed run catches up on the next start.
   let running = false;
   const tick = async () => { if (running || mongoose.connection.readyState !== 1) return; running = true; try { await runDue(); } catch (error) { console.error('Scheduled work: ' + error.name); } finally { running = false; } };
+  if (mongoose.connection.readyState === 1) refreshLive().catch(error => console.error('Settings: ' + error.name));
   setTimeout(tick, 15000).unref(); setInterval(tick, 5 * 60000).unref();
 } catch (error) {
   console.error('Could not start the API on port ' + port + ' (' + error.code + ').');

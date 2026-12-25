@@ -140,6 +140,7 @@ const paths = {
 };
 const directional = new Set(['back', 'next', 'forward', 'menu', 'panel', 'panelCompact']);
 
+export const iconNames = Object.keys(paths);
 export function Icon({ name }) {
   return <svg className={'app-icon' + (directional.has(name) ? ' app-icon-directional' : '')}
     viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor"

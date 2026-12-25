@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { api } from '../api.js';
 import { catalog } from '../../catalog.js';
-import { Btn, canWrite, FieldForm, Heading, isoToday, Modal, nameOf, Panel, Tiles, useNotice, useRecords } from './kit.jsx';
+import { Btn, canWrite, FieldForm, Heading, isoToday, Modal, nameOf, Panel, Tiles, useNotice, useRecords, useSettings } from './kit.jsx';
 
 const days = catalog.timetable.fields.find(field => field.key === 'day').options;
 export default function TimetableBoard({ screen, user, by = 'classId', view }) {
@@ -18,9 +18,12 @@ export default function TimetableBoard({ screen, user, by = 'classId', view }) {
   const clash = row => store.list('timetable').some(other => other._id !== row._id && other.day === row.day && other.start < row.end && other.end > row.start && (other.teacherId === row.teacherId || other.classId === row.classId || (row.room && other.room === row.room)));
   const clashes = rows.filter(clash).length;
   const minutes = rows.reduce((total, row) => total + (Number(row.end.slice(0, 2)) - Number(row.start.slice(0, 2))) * 60 + Number(row.end.slice(3)) - Number(row.start.slice(3)), 0);
+  // The next free time, from Timetable Settings.
+  const plan = useSettings()['timetable-settings'] ?? {};
+  const nextTime = () => { const add = (time, n) => { const total = Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) + n; return String(Math.floor(total / 60) % 24).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0'); }; const last = rows.map(row => row.end).sort().at(-1); const start = last ? add(last, plan.gap || 0) : plan.first || '08:00'; return { start, end: add(start, plan.minutes || 45) }; };
   const cover = row => store.list('substitutions').find(item => item.periodId === row._id && item.date === isoToday() && item.status !== 'Cancelled');
   return <><Heading title={screen.title} group="Academic"><select aria-label={by === 'classId' ? 'Class' : 'Teacher'} value={chosen} onChange={event => setPick(event.target.value)}>{owners.map(row => <option key={row._id} value={row._id}>{nameOf(row)}</option>)}</select>
-    <Btn icon="print" onClick={() => window.print()}>Print / PDF</Btn>{write && <Btn primary icon="plusSmall" onClick={() => setEditing({ [by]: chosen })}>Add period</Btn>}</Heading>{notice}
+    <Btn icon="print" onClick={() => window.print()}>Print / PDF</Btn>{write && <Btn primary icon="plusSmall" onClick={() => setEditing({ [by]: chosen, ...nextTime() })}>Add period</Btn>}</Heading>{notice}
     <Tiles items={[['Periods a week', rows.length, 'calendar'], ['Teaching time', Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm', 'time'], ['Subjects', new Set(rows.map(row => row.subjectId)).size, 'book'], ['Clashes', clashes, 'alert', clashes ? 'Shown in red below' : 'None', clashes ? 'red' : 'green']]} />
     <Panel>{!times.length ? <p className="sx-empty">No periods yet.</p> : <div className="am-scroll"><table className="sx-week"><thead><tr><th>Time</th>{days.map(day => <th key={day}>{day}</th>)}</tr></thead><tbody>{times.map(time => <tr key={time}><th>{time.replace('|', ' – ')}</th>{days.map(day => <td key={day}>{rows.filter(row => row.day === day && row.start + '|' + row.end === time).map(row =>
       <button type="button" key={row._id} disabled={!write} className={clash(row) ? 'clash' : ''} onClick={() => setEditing(row)}><strong>{nameOf(store.find('subjects', row.subjectId)) || row.name}</strong><span>{by === 'classId' ? nameOf(store.find('teachers', row.teacherId)) : nameOf(store.find('classes', row.classId))}</span><small>{row.room}{cover(row) ? ' · Cover: ' + nameOf(store.find('teachers', cover(row).teacherId)) : ''}</small></button>)}

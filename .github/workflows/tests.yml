@@ -28,7 +28,7 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci
       - run: npm ci --prefix old
-      - run: npm test
+      - run: npm test && node tests/menu.mjs
       - name: Data safety (records made by the old version, opened by this one)
         if: ${{ !cancelled() }}
         run: node tests/data-safety.mjs

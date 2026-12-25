@@ -4,6 +4,7 @@ import { Icon } from './icons.jsx';
 import { layoutOptions } from './workspace-layout.js';
 import { allowed } from '../administration.js';
 import { screens, settingsForms } from '../modules/index.js';
+import { useWords } from './screens/shell.jsx';
 import './sidebar.css';
 
 const applicationLabels = {
@@ -18,6 +19,7 @@ const layoutIcons = Object.fromEntries(layoutOptions.map(({ id, icon }) => [id, 
 const layoutBranch = 'Main/Layouts';
 
 export function SidebarMenu({ user, modules, view, go, layout, setDisplay, openSchools, openTopMenu }) {
+  const t = useWords();
   const [expanded, setExpanded] = useState({});
   const [flyout, setFlyout] = useState(null);
   const [desktop, setDesktop] = useState(() => matchMedia('(min-width: 751px)').matches);
@@ -127,7 +129,7 @@ export function SidebarMenu({ user, modules, view, go, layout, setDisplay, openS
         aria-current={current ? 'page' : undefined} aria-pressed={dest?.layout ? selectedLayout : undefined}
         aria-expanded={children ? open : undefined} aria-controls={children && (!topCompact || open) ? panelId : undefined} onClick={activate}>
         {symbol && <span className="sidebar-tile"><Icon name={symbol} /></span>}
-        <span className="sidebar-label">{label}</span>
+        <span className="sidebar-label">{t(label)}</span>
         {children && <span className="sidebar-toggle"><Icon name={open ? 'minus' : 'plusSmall'} /></span>}
         {selectedLayout && <span className="sidebar-selection"><Icon name="tick" /></span>}
       </button>
@@ -137,9 +139,9 @@ export function SidebarMenu({ user, modules, view, go, layout, setDisplay, openS
 
   return <>
     <nav className="preskool-menu" aria-label="School modules" ref={nav}>{sections.map(([title, entries]) => entries.some(available) &&
-      <section key={title}><h2>{title}</h2>{entries.map(entry => render(entry, title))}</section>)}</nav>
+      <section key={title}><h2>{t(title)}</h2>{entries.map(entry => render(entry, title))}</section>)}</nav>
     {compact && flyout && <nav className="preskool-flyout" aria-label={flyout.label} ref={flyoutPanel} id={'nav-' + encodeURIComponent(flyout.id)}>
-      <div className="preskool-flyout-title"><strong>{flyout.label}</strong>
+      <div className="preskool-flyout-title"><strong>{t(flyout.label)}</strong>
         <button type="button" aria-label="Close menu" onClick={() => { setFlyout(null); flyout.trigger?.focus(); }}><Icon name="close" /></button></div>
       <div className="sidebar-children">{flyout.children.map(child => render(child, flyout.id, 1))}</div>
     </nav>}

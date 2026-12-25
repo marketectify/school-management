@@ -17,7 +17,34 @@ const campus = () => import('./campus.jsx');
 const communication = () => import('./communication.jsx');
 const reports = () => import('./reports.jsx');
 const insights = () => import('./insights.jsx');
+const system = () => import('./system.jsx');
+const pages = () => import('./pages.jsx');
 const customs = {
+  website: from(pages, 'Website'),
+  blank: from(pages, 'Blank'),
+  lock: from(pages, 'Lock'),
+  level: from(pages, 'Level'),
+  errorPage: from(pages, 'ErrorPage'),
+  signinDesign: from(pages, 'SigninDesign'),
+  changes: from(pages, 'Changelog'),
+  docs: from(pages, 'Docs'),
+  gallery: from(pages, 'Gallery'),
+  central: from(system, 'Central'),
+  tenants: from(system, 'Tenants'),
+  branches: from(system, 'Branches'),
+  sessions: from(system, 'Sessions'),
+  otp: from(system, 'TwoStep'),
+  security: from(system, 'Security'),
+  logs: from(system, 'Logs'),
+  connections: from(system, 'Connections'),
+  apiKeys: from(system, 'ApiKeys'),
+  customFields: from(system, 'CustomFieldsPage'),
+  backup: from(system, 'Backup'),
+  storage: from(system, 'Storage'),
+  privacy: from(system, 'Privacy'),
+  cache: from(system, 'Cache'),
+  preferences: from(system, 'Preferences'),
+  languages: from(system, 'Languages'),
   attendanceReport: from(reports, 'AttendanceReport'),
   studentReport: from(reports, 'StudentReport'),
   classReport: from(reports, 'ClassReport'),
@@ -86,6 +113,7 @@ export function ScreenPage({ view, ...props }) {
   return <div className="am-root sx-root">{Custom ? <Custom screen={screen} view={view} {...props} {...screen.props} /> : <RecordScreen screen={screen} view={view} {...props} />}</div>;
 }
 
+const settingDefaults = { classes: s => ({ capacity: s['class-settings']?.capacity, shift: s['class-settings']?.shift }), subjects: s => ({ marks: s['subject-settings']?.marks, type: s['subject-settings']?.type }) };
 export function RecordScreen({ screen, view, user, go, embedded }) {
   const key = screen.on;
   const definition = catalog[key];
@@ -190,7 +218,7 @@ export function RecordScreen({ screen, view, user, go, embedded }) {
   return <>{!embedded && <Heading title={screen.title} group={definition.group}>
       <Menu label="Export" icon="download"><button type="button" disabled={!rows.length} onClick={csv}><Icon name="fileCsv" /> Excel / CSV</button><button type="button" disabled={!rows.length} onClick={() => setPrinting({ type: 'list', record: { rows, columns: columns.map(field => [field.label, row => text(row, field)]), title: screen.title } })}><Icon name="print" /> Print / PDF</button></Menu>
       <IconBtn icon="refresh" label="Refresh" onClick={store.reload} />
-      {may.create && <Btn primary icon="plusSmall" onClick={() => setEditing({ ...(screen.defaults ?? {}) })}>{screen.add ?? 'Add new'}</Btn>}</Heading>}
+      {may.create && <Btn primary icon="plusSmall" onClick={() => setEditing({ ...(settingDefaults[key]?.(settings) ?? {}), ...(screen.defaults ?? {}) })}>{screen.add ?? 'Add new'}</Btn>}</Heading>}
     {screen.note && <p className="sx-hint"><Icon name="help" /> {screen.note}</p>}{notice}
     {!embedded && <Tiles items={tiles} />}
     <section className="am-directory">

@@ -36,7 +36,9 @@ export function AttendanceSheet({ kind, screen, user, view, go }) {
     <div className="sx-grid"><Panel title="Last 7 days"><Columns rows={trend} label="Attendance" format={value => value + '%'} /></Panel>
       {kind === 'students' && <Panel title="Tell parents" note="Opens WhatsApp with the message ready. You press send."><Table rows={absent} empty="No saved absences with a phone number." columns={[['Student', row => row.name], ['Parent', row => row.guardian], ['Message', row => <a className="sx-link" target="_blank" rel="noreferrer" href={whatsapp(row.phone, 'Assalam o Alaikum ' + row.guardian + ', ' + row.name + ' was absent on ' + showDay(date, settings) + '. Please tell the school the reason. ' + (settings['school-profile']?.name ?? ''))}>WhatsApp</a>]]} /></Panel>}</div></>;
 }
-export function whatsapp(phone, text) { let number = String(phone).replace(/\D/g, ''); if (number.startsWith('00')) number = number.slice(2); else if (number.startsWith('0')) number = '92' + number.slice(1); return 'https://wa.me/' + number + '?text=' + encodeURIComponent(text); }
+let dialCode = '92';
+export const setDialCode = code => { dialCode = String(code || '92').replace(/\D/g, '') || '92'; };
+export function whatsapp(phone, text) { let number = String(phone).replace(/\D/g, ''); if (number.startsWith('00')) number = number.slice(2); else if (number.startsWith('0')) number = dialCode + number.slice(1); return 'https://wa.me/' + number + '?text=' + encodeURIComponent(text); }
 
 export function Payroll(props) {
   const store = useRecords(['payroll', 'salaryStructures', 'teachers', 'staff']); const settings = useSettings(); const [open, setOpen] = useState(false); const [notice, say] = useNotice(); const [revision, setRevision] = useState(0); const month = isoToday().slice(0, 7); const now = store.list('payroll').filter(row => row.month === month && row.status !== 'Cancelled');

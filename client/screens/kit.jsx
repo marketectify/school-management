@@ -150,10 +150,13 @@ export function Input({ field, value, onChange, refs = {}, collection, onError }
     const file = event.target.files[0]; if (!file) return; setBusy(true);
     try { if (file.size > 2097152) throw new Error('Choose a PDF or image up to 2 MB.'); onChange((await api('attachments', 'POST', { collection, name: file.name.replace(/[\\/|]/g, ' ').slice(-120), type: file.type, content: await readBase64(file) })).value); }
     catch (error) { onError(error); } finally { setBusy(false); } }} /></label>{value && <Btn onClick={() => onChange('')}>Remove</Btn>}</div>;
+  if (field.suggest) return <><input {...common} list={'list-' + key} maxLength={200} /><datalist id={'list-' + key}>{field.suggest.map(value => <option key={value} value={value} />)}</datalist></>;
   return <input {...common} type={type} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 'any' : undefined} maxLength={200} />;
 }
 
-export function FieldForm({ fields, values = {}, refs, collection, submit, close, button = 'Save', custom = [], children }) {
+export function FieldForm({ fields: given, values = {}, refs, collection, submit, close, button = 'Save', custom = [], children }) {
+  const settings = useSettings();
+  const fields = given.map(field => field.key === 'section' && settings['section-settings']?.names ? { ...field, suggest: settings['section-settings'].names.split(',').map(value => value.trim()).filter(Boolean) } : field.key === 'religion' ? { ...field, suggest: (refs?.religions ?? []).filter(row => row.status === 'Active').map(row => row.name) } : field);
   const [form, setForm] = useState(() => Object.fromEntries(fields.map(field => [field.key, values[field.key] ?? field.initial ?? ''])));
   const [extra, setExtra] = useState(() => ({ ...(values.custom ?? {}) }));
   const [error, setError] = useState('');
