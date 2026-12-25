@@ -1,3 +1,4 @@
+import { today } from './records.js';
 import express from 'express';
 import mongoose from 'mongoose';
 import { models } from './db.js';
@@ -104,8 +105,7 @@ export function workspaceRoutes(User) {
     if (bytes.length > 2097152 || bytes.subarray(0,5).toString() !== '%PDF-') return res.status(400).json({ message: 'Choose a valid PDF up to 2 MB.' });
     const student = await models.students.findOne({ _id: req.user.studentIds[0], schoolId: null });
     if (!student || !await models.homework.exists({ _id: homeworkId, classId: student.classId, schoolId: null })) return res.sendStatus(404);
-    const now = new Date();
-    const date = now.toISOString().slice(0,10);
+    const date = today();
     const submission = await models.submissions.findOneAndUpdate(
       { homeworkId, studentId: student._id },
       { $setOnInsert: { homeworkId, studentId: student._id, schoolId: null, date, status: 'Submitted', notes: 'Student PDF submission' } },
