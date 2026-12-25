@@ -5,6 +5,8 @@ import { allowed } from '../../administration.js';
 const act = (name, body) => api('actions/' + name, 'POST', body);
 // Buttons on a record that do more than change its status.
 export const rowActions = {
+  awardCertificate: { label: 'Make certificate', icon: 'certificate', allow: user => user.role === 'admin' && allowed(user, 'certificates', 'create'), run: async (row, body, { say }) => { await act('certificates-issue', { ids: [row.studentId], type: 'Merit', name: row.name, reason: row.notes || 'for ' + row.name }); say('Certificate made. Print it from Certificate Records.'); } },
+  sendBroadcast: { label: 'Send now', icon: 'send', when: row => ['Draft', 'Scheduled'].includes(row.status), allow: user => user.role === 'admin', text: 'This message goes out now.', ask: [], run: async (row, body, { say }) => { const result = await act('broadcast-send', { id: row._id }); say(result.sent ? 'Sent to ' + result.sent + ' people.' : result.notes); } },
   assignFees: { label: 'Assign', icon: 'forward', when: row => row.status === 'Active', run: (row, body, { go }) => { go('s/fees-assign'); return false; } },
   gradeHomework: { label: 'Check class', icon: 'clipboard', allow: user => user.role !== 'student' && user.role !== 'parent', run: (row, body, { go }) => { go('s/homework-check', false, { id: row._id }); return false; } },
   profile: { label: 'Open profile', icon: 'profile', run: (row, body, { go, store }) => { go('person/' + (store.list('teachers').some(item => item._id === row._id) ? 'teachers' : 'staff'), false, { id: row._id }); return false; } },

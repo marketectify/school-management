@@ -1,0 +1,43 @@
+import { col, f } from './dsl.js';
+const G = 'Reports', onOff = { Active: ['Inactive'], Inactive: ['Active'] };
+const ai = (title, insight, note) => ({ title, on: 'students', custom: 'insight', props: { insight }, roles: ['admin', 'teacher'], note });
+export default {
+  collections: {
+    performanceReviews: col('Teacher reviews', G, 'name|Review title; teacherId|Teacher|>teachers; date|Date|date; teaching|Teaching (out of 5)|number; discipline|Class control (out of 5)|number; punctuality|Punctuality (out of 5)|number; teamwork|Teamwork (out of 5)|number; reviewer|Reviewed by; strengths|Strengths|textarea?; improve|To improve|textarea?; status|Status|Draft,Shared', { noSample: true, flow: { Draft: ['Shared'] }, testRecord: { teaching: 4, discipline: 4, punctuality: 5, teamwork: 3 } }),
+    savedReports: col('Saved reports', G, 'name|Report name; module|Module; columns|Columns|textarea; filter|Filter|text?; group|Group by|text?; notes|Notes|textarea?', { noSample: true }),
+    studentAwards: col('Student awards', G, 'name|Award; studentId|Student|>students; category|Category|Academic,Sports,Attendance,Arts,Behaviour,Competition; date|Date|date; position|Position or level|text?; by|Presented by|text?; notes|Citation|textarea?', { teacher: 'write', family: 'student', samples: ['Student of the month', 'Best attendance', 'Science project winner', 'Best speaker'] }),
+    competitions: col('Competitions', G, 'name|Competition; category|Category|Academic,Sports,Arts,Quran and Naat,Science,Debate; date|Date|date; venue|Venue|text?; organiser|Organiser|text?; judges|Judges|text?; seats|Seats|number?; results|Results|textarea?; status|Status|Planned,Open for entries,Completed,Cancelled', { teacher: 'write', family: 'all', samples: ['Spelling bee', 'Science fair', 'Inter school cricket', 'Naat competition'], flow: { Planned: ['Open for entries', 'Cancelled'], 'Open for entries': ['Completed', 'Cancelled'] } }),
+    competitionEntries: col('Competition entries', G, 'competitionId|Competition|>competitions; studentId|Student|>students; result|Result|Entered,Winner,Second,Third,Taken part; notes|Notes|textarea?', { teacher: 'write', family: 'student', unique: ['competitionId', 'studentId'], samples: ['Entry'] }),
+    certificates: col('Certificates', G, 'name|Certificate title; studentId|Student|>students; type|Type|Merit,Participation,Bonafide,Character,Transfer,Course completion,Provisional; number|Certificate number|text?; date|Issue date|date; reason|Reason or details|textarea?; status|Status|Requested,Approved,Issued,Cancelled; notes|Office note|textarea?', { family: 'student', published: ['Issued'], noSample: true, flow: { Requested: ['Approved', 'Cancelled'], Approved: ['Issued', 'Cancelled'], Issued: ['Cancelled'] }, testRecord: { type: 'Merit', status: 'Requested' } }),
+    cardTemplates: col('ID card templates', G, 'name|Template name; for|For|Students,Teachers,Staff; layout|Layout|Portrait,Landscape; color|Main colour|Blue,Green,Maroon,Black,Purple; back|Text on the back|textarea?; valid|Valid until|date?; status|Status|Active,Inactive', { samples: ['Student card', 'Teacher card', 'Staff card'], flow: onOff }),
+  },
+  screens: {
+    'attendance-reports': { title: 'Attendance Reports', on: 'attendance', custom: 'attendanceReport', roles: ['admin', 'teacher'] },
+    'academic-reports': { title: 'Academic Reports', on: 'results', custom: 'performance', props: { tab: 'overview' }, roles: ['admin', 'teacher'] },
+    'student-performance': { title: 'Student Performance', on: 'results', custom: 'studentReport' },
+    'class-analytics': { title: 'Class Analytics', on: 'classes', custom: 'classReport', roles: ['admin', 'teacher'] },
+    'grade-reports': { title: 'Grade Reports', on: 'results', custom: 'performance', props: { tab: 'ranking' }, roles: ['admin', 'teacher'] },
+    'fee-collection-report': { title: 'Fee Collection Report', on: 'payments', custom: 'feeReport', adminOnly: true },
+    'teacher-performance': { title: 'Teacher Performance', on: 'performanceReviews', custom: 'teacherReport', adminOnly: true },
+    'custom-reports': { title: 'Custom Reports', on: 'savedReports', custom: 'builder', adminOnly: true },
+    'ai-command-center': { title: 'AI Command Center', on: 'students', custom: 'aiCenter', roles: ['admin', 'teacher'] },
+    'ai-attendance': ai('Attendance Predictor', 'attendance', 'Looks at the last 30 school days and shows who is likely to miss school next.'),
+    'ai-risk': ai('Risk Detection', 'risk', 'Puts attendance, marks, homework and fees together to show who needs help first.'),
+    'ai-student': ai('Student Intelligence', 'student', 'Everything the records say about one student, in plain words.'),
+    'ai-report': ai('Report Generator', 'report', 'Writes a ready report from your records. You can edit it before printing.'),
+    'ai-timetable': ai('Timetable Optimizer', 'timetable', 'Finds clashes, heavy days and free teachers.'),
+    'ai-homework': ai('Homework Evaluation', 'homework', 'Shows late, missing and unchecked homework for every class.'),
+    'ai-teacher': { ...ai('Teacher Productivity', 'teacher', 'Teaching hours, homework, marks and attendance for each teacher.'), roles: ['admin'] },
+    'ai-parents': { ...ai('Parent Insights', 'parents', 'Which families are in touch and which ones need a call.'), roles: ['admin'] },
+    'ai-fees': { ...ai('Fee Forecast', 'fees', 'Expected collection and the families likely to pay late.'), roles: ['admin'] },
+    'ai-assistant': { title: 'Student Assistant', on: 'students', custom: 'insight', props: { insight: 'assistant' }, note: 'Makes a weekly study plan from marks, homework and coming exams.' },
+    'student-awards': { title: 'Student Awards', on: 'studentAwards', actions: ['awardCertificate'] },
+    competitions: { title: 'Competitions', on: 'competitions', custom: 'competitions' },
+    'certificate-records': { title: 'Certificate Records', on: 'certificates', print: ['certificate'] },
+    'generate-certificates': { title: 'Generate Certificates', on: 'certificates', custom: 'certificates', adminOnly: true },
+    'id-cards': { title: 'Student ID Cards', on: 'cardTemplates', custom: 'idCards', adminOnly: true },
+    bonafide: { title: 'Bonafide Certificate', on: 'certificates', filter: { type: 'Bonafide' }, defaults: { name: 'Bonafide certificate', status: 'Requested' }, print: ['certificate'], adminOnly: true },
+    'transfer-certificate': { title: 'Transfer Certificate', on: 'certificates', custom: 'transfers', filter: { type: 'Transfer' }, defaults: { name: 'Transfer certificate', status: 'Requested' }, print: ['certificate'], adminOnly: true, note: 'Issue is refused while fees or library books are still open. Issuing marks the student as Transferred.' },
+    'card-templates': { title: 'ID Card Templates', on: 'cardTemplates', cards: true, icon: 'badge', adminOnly: true },
+  },
+};
