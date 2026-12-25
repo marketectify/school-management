@@ -18,7 +18,7 @@ for (const key of sampleOrder(catalog)) {
   ok(made.status === 201, 'adds ' + key + ': ' + JSON.stringify(made.data).slice(0, 160));
   if (made.status !== 201) { refs[key] = []; continue; }
   const [first] = definition.fields; const note = definition.fields.find(field => ['textarea', 'text'].includes(field.type));
-  if (note) { const edited = await admin('PATCH', 'records/' + key + '/' + made.data._id, { [note.key]: 'Changed text' }); ok(edited.status === 200 && edited.data[note.key] === 'Changed text' && edited.data[first.key] !== undefined, 'edits ' + key + ' ' + JSON.stringify(edited.data).slice(0, 120)); }
+  if (note) { const edited = await admin('PATCH', 'records/' + key + '/' + made.data._id, { [note.key]: 'Changed text' }); ok(definition.fixed ? edited.status === 409 : edited.status === 200 && edited.data[note.key] === 'Changed text' && edited.data[first.key] !== undefined, 'edits ' + key + ' ' + JSON.stringify(edited.data).slice(0, 120)); }
   const bad = await admin('POST', 'records/' + key, {}); ok(bad.status === 400, 'refuses an empty ' + key);
   const second = await admin('POST', 'records/' + key, { ...sampleRecord(definition, 1, refs, day()), ...(definition.testRecord ?? {}) });
   if (second.status === 201) ok((await admin('DELETE', 'records/' + key + '/' + second.data._id)).status === 204, 'deletes ' + key);
