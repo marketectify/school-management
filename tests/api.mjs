@@ -11,6 +11,7 @@ const refs = {}; let modules = 0;
 for (const key of sampleOrder(catalog)) {
   const definition = catalog[key];
   if (!definition.lean || definition.system) { const list = (await admin('GET', 'records/' + key)).data; refs[key] = Array.isArray(list) ? list.map(row => row._id) : []; ok(Array.isArray(list), 'lists ' + key); continue; }
+  if (definition.testSkip) { refs[key] = []; continue; }
   modules++;
   const body = { ...sampleRecord(definition, 0, refs, day()), ...(definition.testRecord ?? {}) };
   const made = await admin('POST', 'records/' + key, body);

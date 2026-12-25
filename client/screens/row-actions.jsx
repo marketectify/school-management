@@ -5,6 +5,7 @@ import { allowed } from '../../administration.js';
 const act = (name, body) => api('actions/' + name, 'POST', body);
 // Buttons on a record that do more than change its status.
 export const rowActions = {
+  assignFees: { label: 'Assign', icon: 'forward', when: row => row.status === 'Active', run: (row, body, { go }) => { go('s/fees-assign'); return false; } },
   gradeHomework: { label: 'Check class', icon: 'clipboard', allow: user => user.role !== 'student' && user.role !== 'parent', run: (row, body, { go }) => { go('s/homework-check', false, { id: row._id }); return false; } },
   profile: { label: 'Open profile', icon: 'profile', run: (row, body, { go, store }) => { go('person/' + (store.list('teachers').some(item => item._id === row._id) ? 'teachers' : 'staff'), false, { id: row._id }); return false; } },
   enrol: { label: 'Enrol', icon: 'userPlus', when: row => row.status === 'Accepted', allow: user => user.role === 'admin' && allowed(user, 'students', 'create'),

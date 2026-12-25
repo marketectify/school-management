@@ -27,7 +27,7 @@ export function showDay(value, settings = {}) {
   if (style === '2026-12-31') return y + '-' + m + '-' + d;
   return new Date(value.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
-export const nameOf = row => row ? [row.name, row.section].filter(Boolean).join(' · ') : '';
+export const nameOf = row => row ? row.name ? [row.name, row.section].filter(Boolean).join(' · ') : [row.reference, row.date, row.amount].filter(Boolean).join(' · ') : '';
 const moneyKeys = /^(amount|fee|price|cost|salary|basic|allowances|deductions|bonus|net|total|paid|balance|budget|value|fine|discount|absent|advance|rent|purchase)$/i;
 export const isMoney = field => field.type === 'number' && moneyKeys.test(field.key);
 export const canWrite = (user, key, action = 'create') => {
