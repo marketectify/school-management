@@ -1,0 +1,14 @@
+import { api } from '../api.js';
+import { f } from '../../modules/dsl.js';
+import { allowed } from '../../administration.js';
+
+const act = (name, body) => api('actions/' + name, 'POST', body);
+// Buttons on a record that do more than change its status.
+export const rowActions = {
+  profile: { label: 'Open profile', icon: 'profile', run: (row, body, { go, store }) => { go('person/' + (store.list('teachers').some(item => item._id === row._id) ? 'teachers' : 'staff'), false, { id: row._id }); return false; } },
+  enrol: { label: 'Enrol', icon: 'userPlus', when: row => row.status === 'Accepted', allow: user => user.role === 'admin' && allowed(user, 'students', 'create'),
+    text: 'Creates the student record from this application.', ask: f('admission|Admission number; year|Academic year; roll|Roll number|text?; phone|Contact number (if missing above)|text?'),
+    values: (row, { settings }) => ({ year: settings['academic-year']?.name ?? new Date().getFullYear() + '/' + (new Date().getFullYear() + 1), phone: row.phone }),
+    run: async (row, body, { say }) => { await act('enrol', { ...body, id: row._id }); say(row.name + ' is now a student.'); } },
+};
+export { act };

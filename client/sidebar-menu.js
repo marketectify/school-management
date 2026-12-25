@@ -5,8 +5,8 @@ export const sections = [
     ["Layouts",[["Default","!default"],["Mini","!mini"],["RTL","!rtl"],["Box","!boxed"],["Dark","!dark"]],"panel"]
   ]],
   ["People & Admission", [
-    ["Students",[["Students","students"],["Student Profile","students"],["Admissions","admissions"],["Student Promotion"],["Alumni","students~Graduated"],["Student Attendance History","attendance"],["Student Documents"]],"cap"],
-    ["Teachers",[["Teachers","teachers"],["Add Teacher","teachers+"],["Teacher Profile","teachers"],["Routine","timetable"]],"group"],
+    ["Students",[["Students","students"],["Student Profile","students"],["Admissions","s/admissions"],["Student Promotion","s/student-promotion"],["Alumni","s/alumni"],["Student Attendance History","s/attendance-history"],["Student Documents","s/student-documents"],["Discipline Records","s/discipline-records"],["Teacher Remarks","s/remarks"]],"cap"],
+    ["Teachers",[["Teachers","teachers"],["Add Teacher","teachers+"],["Teacher Profile","teachers"],["Routine","s/teacher-routine"]],"group"],
     ["Parents","accounts~parent","group"],
     ["Guardians","guardians","guardian"],
     ["Staff",[["Staff List","staff"],["Departments","departments"],["Designation","designations"]],"briefcase"],
@@ -58,15 +58,15 @@ export const sections = [
     ["Mobile App",[["App Settings"],["API Keys"],["Push Configurations"]],"phoneDevice"]
   ]],
   ["Settings", [
-    ["General",[["School Profile","#schools"],["Academic Year","#year"],["Preferences","#layouts"]],"settings"],
+    ["General",[["School Profile","set/school-profile"],["Academic Year","#year"],["Preferences","#layouts"]],"settings"],
     ["Account & Security",[["Profile","profile"],["Security"],["OTP"],["Social Authentication"],["Session Management"],["Login Activity"],["Activity Logs","activity"]],"lock"],
     ["Academic",[["School Settings"],["Class Settings"],["Subject Settings"],["Grading Rules"],["Academic Settings"],["Religion"],["Section Settings"],["Timetable Settings"],["Exam Settings"]],"cap"],
     ["Financial Settings",[["Payment Settings"],["Payment Gateways"],["Tax Rates"],["Invoice Settings"],["Fee Rules"],["Discount Rules"]],"wallet"],
     ["Communication",[["Email Settings"],["Email Templates"],["SMS Settings"],["OTP"],["GDPR Cookies"]],"mail"],
-    ["Localization",[["Language"],["Localization"],["Prefixes"]],"globe"],
+    ["Localization",[["Language"],["Localization","set/localization"],["Prefixes"]],"globe"],
     ["Integrations",[["Connected Apps"],["API Keys"],["Webhooks"]],"plug"],
     ["Appearance",[["Theme Settings","#layouts"],["Custom Fields"]],"palette"],
-    ["System",[["Backup & Restore"],["Storage"],["Ban IP"],["GDPR"],["Logs","activity"],["Cache"],["Maintenance Mode"]],"server"]
+    ["System",[["Backup & Restore"],["Storage"],["Ban IP"],["GDPR"],["Logs","activity"],["Cache"],["Maintenance Mode"],["Sample Data","s/sample-data"]],"server"]
   ]],
   ["CMS & Pages", [
     ["Pages",null,"file"],

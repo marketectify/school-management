@@ -10,6 +10,9 @@ import { resolve } from 'node:path';
 import { frontendDirectory } from './frontend.js';
 import { catalog, roles } from '../catalog.js';
 import { connect, models, Session, User } from './db.js';
+import { Attachment, platformRoutes, Setting } from './platform.js';
+import { readFields, updateOf } from './records.js';
+import { after, before } from './effects.js';
 import { hashPassword, login, logout, publicUser, requireUser, loadAccess } from './auth.js';
 import { administrationRoutes } from './administration.js';
 import { allowed } from '../administration.js';
@@ -19,8 +22,8 @@ import { recoverAdministrator } from './admin-recovery.js';
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
-app.use(['/api/workspace/assignment-file', '/api/workspace/files'], express.json({ limit: '3mb' }));
-app.use('/api', express.json({ limit: '32kb' }));
+app.use(['/api/workspace/assignment-file', '/api/workspace/files', '/api/attachments'], express.json({ limit: '3mb' }));
+app.use('/api', express.json({ limit: '100kb' }));
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
@@ -92,10 +95,23 @@ app.post('/api/users', adminOnly, async (req, res) => {
   res.status(201).json(publicUser(user));
 });
 
+// Modules added by a pack state who may read them; anything not stated stays with administrators.
+async function packScope(user, definition) {
+  if (user.role === 'teacher') return definition.teacher ? {} : null;
+  if (definition.family === 'all') return definition.published ? { status: { $in: definition.published } } : {};
+  if (definition.family === 'student') return { studentId: { $in: user.studentIds }, ...(definition.published ? { status: { $in: definition.published } } : {}) };
+  if (definition.family === 'class') {
+    const classes = await models.students.distinct('classId', { _id: { $in: user.studentIds } });
+    return { $or: [{ classId: { $in: classes } }, { classId: { $exists: false } }], ...(definition.published ? { status: { $in: definition.published } } : {}) };
+  }
+  return null;
+}
+
 export async function readScope(user, key) {
   if (!allowed(user,key)) return null;
   if (catalog[key].personal) return { ownerId: user._id };
   if (user.role === 'admin') return {};
+  if (catalog[key].lean) return packScope(user, catalog[key]);
   if (user.role === 'teacher') {
     if (['submissions', 'leaves', 'sessions'].includes(key)) {
       const teacher = await models.teachers.findOne({ schoolId: null, email: user.email });
@@ -139,11 +155,14 @@ async function scopedRecords(req, key) {
 app.get('/api/dashboard', async (req, res) => {
   const entries = await Promise.all(Object.entries(models).map(async ([key, model]) => {
     const scope = await scopedRecords(req, key);
-    return scope === null ? null : [key, await model.countDocuments(scope)];
+    return scope === null ? null : [key, catalog[key].lean ? null : await model.countDocuments(scope)];
   }));
   res.json(Object.fromEntries(entries.filter(Boolean)));
 });
 
+app.use('/api', platformRoutes(scopedRecords));
+
+const familyRoles = ['student', 'parent'];
 app.use('/api/records/:collection', async (req, res, next) => {
   const key = req.params.collection;
   if (!Object.hasOwn(models, key)) return res.status(404).json({ message: 'Module not found.' });
@@ -151,7 +170,8 @@ app.use('/api/records/:collection', async (req, res, next) => {
   const action = req.method === 'GET' ? 'view' : req.method === 'POST' ? 'create' : req.method === 'DELETE' ? 'delete' : 'edit';
   if (!allowed(req.user,key,action)) return res.status(403).json({message:'Your role does not allow this action.'});
   if (scope === null || (req.method !== 'GET' && req.user.role !== 'admin' &&
-      !catalog[key].personal && !(req.user.role === 'teacher' && catalog[key].teacherWrite))) {
+      !catalog[key].personal && !(req.user.role === 'teacher' && (catalog[key].teacherWrite || catalog[key].teacher === 'write')) &&
+      !(familyRoles.includes(req.user.role) && catalog[key].familyWrite && req.method === 'POST'))) {
     return res.status(403).json({ message: 'You do not have access to this module or action.' });
   }
   req.record = { key, model: models[key], definition: catalog[key], scope };
@@ -163,30 +183,17 @@ app.get('/api/records/:collection', async (req, res) => {
   res.json(await model.find(scope).sort({ createdAt: -1 }));
 });
 
-async function validatedFields(req) {
-  const result = {};
-  for (const { key, label, type, options } of req.record.definition.fields) {
-    const value = req.body?.[key] ?? { gender: 'Unspecified', category: 'Other' }[key];
-    const valid = type === 'number' ? typeof value === 'number' && Number.isFinite(value) && value >= 0
-      : typeof value === 'string' && value.length <= (type === 'textarea' ? 4000 : 200) &&
-        (['notes', 'reference'].includes(key) || Boolean(value.trim()));
-    if (!valid || (type === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-          Number.isNaN(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) ||
-        (type === 'time' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) ||
-        (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) ||
-        (type === 'ref' && (!mongoose.isObjectIdOrHexString(value) || !await models[options[0]].exists({ _id: value, schoolId: req.schoolId ?? null })))) {
-      throw Object.assign(new Error('Enter a valid value for ' + label + '.'), { status: 400 });
-    }
-    result[key] = typeof value === 'string' ? value.trim() : value;
-  }
-  for (const { key, type, options } of req.record.definition.fields) {
-    if (type === 'select' && !options.includes(result[key])) {
-      throw Object.assign(new Error('Choose a valid ' + key + '.'), { status: 400 });
-    }
-  }
-  const assignedField = req.record.key === 'sessions' ? 'periodId' : 'studentId';
+async function validatedFields(req, existing) {
+  const { key, definition } = req.record;
+  const body = familyRoles.includes(req.user.role) && !definition.personal
+    ? { ...req.body, status: definition.fields.find(field => field.key === 'status')?.options[0] } : req.body;
+  const change = await readFields(definition, body, { schoolId: req.schoolId ?? null, partial: req.method === 'PATCH' });
+  // Checks run on the record as it will be saved.
+  const result = { ...existing, ...change.set };
+  for (const name of Object.keys(change.unset)) delete result[name];
+  const assignedField = key === 'sessions' ? 'periodId' : 'studentId';
   const assignedIds = req.record.scope[assignedField]?.$in;
-  if (assignedIds && !assignedIds.some(id => id.equals(result[assignedField]))) {
+  if (assignedIds && !assignedIds.some(id => String(id) === String(result[assignedField]))) {
     throw Object.assign(new Error('This record is outside your assigned classes.'), { status: 403 });
   }
   if (req.record.key === 'submissions') {
@@ -195,7 +202,7 @@ async function validatedFields(req) {
       throw Object.assign(new Error('Choose a student enrolled in this assignment class.'), { status: 400 });
     }
   }
-  if (result.examId) {
+  if (key === 'results' && result.examId) {
     const [exam, student] = await Promise.all([models.exams.findById(result.examId), models.students.findById(result.studentId)]);
     if (result.marks > exam.maximum || !exam.classId.equals(student.classId)) {
       throw Object.assign(new Error('Marks must be within the exam maximum and match the student class.'), { status: 400 });
@@ -203,23 +210,38 @@ async function validatedFields(req) {
   }
   if (req.record.key === 'fleet' && (result.onTime > result.trips || result.riders > result.seats)) throw Object.assign(new Error('On-time trips and occupied seats must fit their totals.'), { status: 400 });
   if (result.start && result.end && result.end <= result.start) throw Object.assign(new Error('End time must follow start time.'), { status: 400 });
-  return result;
+  await before[key]?.({ record: result, existing, schoolId: req.schoolId ?? null, user: req.user });
+  return change;
 }
 
+const logged = (req, title) => recordActivity(req.user._id, title).catch(error => console.error(error.name));
 app.post('/api/records/:collection', async (req, res) => {
-  const ownership = req.record.definition.personal ? { ownerId: req.user._id } : { schoolId: req.schoolId ?? null };
-  const record = await req.record.model.create({ ...await validatedFields(req), ...ownership });
-  await recordActivity(req.user._id, req.record.definition.label + ': ' + (record.name ?? 'new record')).catch(error => console.error(error.name));
+  const { key, model, definition } = req.record;
+  const ownership = definition.personal ? { ownerId: req.user._id } : { schoolId: req.schoolId ?? null };
+  const record = await model.create({ ...(await validatedFields(req)).set, ...ownership });
+  await logged(req, definition.label + ': ' + (record.name ?? 'new record'));
+  await after[key]?.({ record, existing: null, schoolId: req.schoolId ?? null, user: req.user });
   res.status(201).json(record);
 });
-app.put('/api/records/:collection/:id', async (req, res) => {
-  const doc = await req.record.model.findOneAndUpdate(
-    { ...req.record.scope, _id: req.params.id }, { $set: await validatedFields(req) },
-    { new: true, runValidators: true },
-  );
-  if (!doc) return res.status(404).json({ message: 'Record not found.' });
+async function change(req, res) {
+  const { key, model, definition, scope } = req.record;
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(400).json({ message: 'Invalid record identifier.' });
+  const filter = { $and: [scope, { _id: req.params.id }] };
+  const existing = await model.findOne(filter).lean();
+  if (!existing) return res.status(404).json({ message: 'Record not found.' });
+  const update = updateOf(await validatedFields(req, existing));
+  const next = update.$set?.status;
+  if (definition.flow && next && next !== existing.status && !definition.flow[existing.status]?.includes(next) && req.method === 'PATCH') {
+    return res.status(409).json({ message: 'This record has moved on. Refresh and try again.' });
+  }
+  const doc = Object.keys(update).length ? await model.findOneAndUpdate({ $and: [filter, ...(next && existing.status ? [{ status: existing.status }] : [])] }, update, { new: true, runValidators: true }) : await model.findOne(filter);
+  if (!doc) return res.status(409).json({ message: 'This record changed. Refresh and try again.' });
+  if (next && next !== existing.status) await logged(req, definition.label + ': ' + (doc.name ?? 'record') + ' is now ' + next);
+  await after[key]?.({ record: doc, existing, schoolId: req.schoolId ?? null, user: req.user });
   res.json(doc);
-});
+}
+app.put('/api/records/:collection/:id', change);
+app.patch('/api/records/:collection/:id', change);
 app.delete('/api/records/:collection/:id', async (req, res) => {
   const { key, model, scope } = req.record;
   const id = req.params.id;
@@ -231,8 +253,11 @@ app.delete('/api/records/:collection/:id', async (req, res) => {
   if ((await Promise.all(links)).some(Boolean)) {
     return res.status(409).json({ message: 'This record is in use. Remove related records first.' });
   }
-  const result = await model.deleteOne({ ...scope, _id: id });
-  if (!result.deletedCount) return res.status(404).json({ message: 'Record not found.' });
+  const removed = await model.findOneAndDelete({ $and: [scope, { _id: id }] });
+  if (!removed) return res.status(404).json({ message: 'Record not found.' });
+  const files = catalog[key].fields.filter(field => field.type === 'file' && removed[field.key]).map(field => removed[field.key].split('|')[0]).filter(mongoose.isObjectIdOrHexString);
+  if (files.length) await Attachment.deleteMany({ _id: { $in: files }, collectionKey: key });
+  await logged(req, catalog[key].label + ': ' + (removed.name ?? 'record') + ' deleted');
   res.sendStatus(204);
 });
 
@@ -279,7 +304,9 @@ try {
   console.error('Could not connect to MongoDB (' + error.name + '). Check MONGODB_URI, database credentials and network access.');
   process.exit(1);
 }
-await Promise.all([User.init(), Session.init(), ...Object.values(models).map(model => model.init())]);
+await Promise.all([User.init(), Session.init(), Setting.init(), ...Object.entries(models).filter(([key]) => !catalog[key].lean).map(([, model]) => model.init())]);
+// Collections for the added modules are prepared in the background so the site starts quickly.
+Promise.all(Object.values(models).map(model => model.init())).catch(error => console.error('Module setup: ' + error.name));
 try {
   const recovery=await recoverAdministrator({User,Session});
   if(recovery.status==='reset')console.log('Administrator password reset completed. Remove ADMIN_PASSWORD_RESET_ONCE and redeploy.');

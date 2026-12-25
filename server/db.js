@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { catalog, roles } from '../catalog.js';
+import { isOptional } from '../modules/index.js';
 
 export async function connect() {
   await mongoose.connect(process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/school_management', {
@@ -36,13 +37,16 @@ export const Session = mongoose.model('Session', new mongoose.Schema({
 }));
 
 export const models = Object.fromEntries(Object.entries(catalog).map(([key, definition]) => {
-  const fields = Object.fromEntries(definition.fields.map(({ key: name, type, options }) => [
-    name, type === 'number' ? { type: Number, min: 0, required: true }
-      : type === 'ref' ? { type: mongoose.Schema.Types.ObjectId, required: true }
-      : { type: String, trim: true, maxlength: type === 'textarea' ? 4000 : 200,
-          required: !['notes', 'reference'].includes(name),
-          ...(type === 'select' ? { enum: options } : {}) },
-  ]));
+  const fields = Object.fromEntries(definition.fields.map(field => {
+    const { key: name, type, options } = field;
+    const required = !isOptional(field);
+    if (type === 'number') return [name, { type: Number, min: 0, required }];
+    if (type === 'ref') return [name, { type: mongoose.Schema.Types.ObjectId, required, ...(definition.lean && name === 'studentId' ? { index: true } : {}) }];
+    if (type === 'items') return [name, { type: [{ _id: false, name: { type: String, maxlength: 200 }, quantity: Number, amount: Number }], default: undefined }];
+    return [name, { type: String, trim: true, maxlength: type === 'image' ? 24000 : type === 'textarea' ? 4000 : 200, required,
+      ...(type === 'select' ? { enum: required ? options : [...options, ''] } : {}) }];
+  }));
+  fields.custom = { type: Map, of: String, default: undefined };
   if (definition.personal) fields.ownerId = { type: mongoose.Schema.Types.ObjectId, required: true, index: true };
   if (!definition.personal) fields.schoolId = { type: mongoose.Schema.Types.ObjectId, index: true };
   const schema = new mongoose.Schema(fields, { timestamps: true, versionKey: false });

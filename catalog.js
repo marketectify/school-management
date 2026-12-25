@@ -1,3 +1,4 @@
+import { applyPacks } from './modules/index.js';
 export const roles = ['admin', 'teacher', 'student', 'parent'];
 const field = (key, label, type = 'text', options = []) => ({ key, label, type, options });
 const select = (key, label, ...options) => field(key, label, 'select', options);
@@ -140,3 +141,4 @@ export const catalog = {
     field('name', 'Title'), date('date', 'Publish date'), field('body', 'Announcement', 'textarea'),
   ] },
 };
+applyPacks(catalog);
