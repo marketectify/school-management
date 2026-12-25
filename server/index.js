@@ -304,9 +304,9 @@ try {
   console.error('Could not connect to MongoDB (' + error.name + '). Check MONGODB_URI, database credentials and network access.');
   process.exit(1);
 }
-await Promise.all([User.init(), Session.init(), Setting.init(), ...Object.entries(models).filter(([key]) => !catalog[key].lean).map(([, model]) => model.init())]);
+await Promise.all([User.init(), Session.init(), ...Object.entries(models).filter(([key]) => !catalog[key].lean).map(([, model]) => model.init())]);
 // Collections for the added modules are prepared in the background so the site starts quickly.
-Promise.all(Object.values(models).map(model => model.init())).catch(error => console.error('Module setup: ' + error.name));
+Promise.all([Setting, Attachment, ...Object.values(models)].map(model => model.init())).catch(error => console.error('Module setup: ' + error.name));
 try {
   const recovery=await recoverAdministrator({User,Session});
   if(recovery.status==='reset')console.log('Administrator password reset completed. Remove ADMIN_PASSWORD_RESET_ONCE and redeploy.');
