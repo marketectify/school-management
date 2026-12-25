@@ -20,7 +20,7 @@
     "express-rate-limit": "^7.5.1",
     "google-auth-library": "^11.3.4",
     "helmet": "^8.1.0",
-    "mongoose": "^8.16.0",
+    "mongoose": "^9.13.6",
     "nodemailer": "^10.6.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
