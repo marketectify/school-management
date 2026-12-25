@@ -1,0 +1,13 @@
+name: Lock
+on: { push: { branches: ['build/09-lock-tmp'] } }
+permissions: { contents: read }
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm audit fix --package-lock-only --omit=dev || true
+      - run: npm audit --omit=dev || true
+      - run: git diff > lock.patch; echo PATCHSTART; base64 -w0 lock.patch; echo; echo PATCHEND
