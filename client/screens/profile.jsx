@@ -24,7 +24,7 @@ export default function PersonProfile({ kind = 'students', id, user, back, edit,
   if (!person) return <div className="am-root sx-root"><p role="status">{store.loading ? 'Loading profile…' : 'This record is not available.'}</p></div>;
   const mine = key => store.list(key).filter(row => row[link] === id || (key === 'payroll' && row.person === kind + ':' + id));
   const show = (row, field) => { const value = row[field.key]; if (value === undefined || value === '') return '—';
-    if (field.type === 'ref') return nameOf(store.find(field.options[0], value)) || 'Removed'; if (field.type === 'date') return showDay(value, settings); if (field.type === 'items') return value.map(item => item.name).join(', ');
+    if (field.type === 'ref') return nameOf(store.find(field.options[0], value)) || (store.closed?.includes(field.options[0]) ? '—' : 'Removed'); if (field.type === 'date') return showDay(value, settings); if (field.type === 'items') return value.map(item => item.name).join(', ');
     if (field.type === 'file') return <Btn icon="download" onClick={() => openAttachment(value).catch(warn)}>{value.split('|')[1]}</Btn>; return field.key === 'status' ? <Pill>{value}</Pill> : String(value); };
   const attendance = mine(kind === 'students' ? 'attendance' : kind === 'teachers' ? 'teacherAttendance' : 'staffAttendance');
   const present = attendance.filter(row => !['Absent', 'On leave'].includes(row.status)).length;

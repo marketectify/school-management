@@ -32,7 +32,7 @@ export default {
     'my-fees': { title: 'Fees & Payments', on: 'fees', custom: 'myFees', roles: ['student', 'parent'] },
     'fee-categories': { title: 'Fee Categories', on: 'feeCategories', adminOnly: true },
     'fee-groups': { title: 'Fee Groups', on: 'feeGroups', adminOnly: true },
-    fines: { title: 'Fine Management', on: 'fines', note: 'A fine is added to the student’s fees automatically. Waive clears whatever is still unpaid.' },
+    fines: { title: 'Fine Management', on: 'fines', hide: ['feeId'], note: 'A fine is added to the student’s fees automatically. Waive clears whatever is still unpaid.' },
     scholarships: { title: 'Scholarships', on: 'scholarships', note: 'Approving a scholarship takes the discount off the student’s unpaid fees that are due between its two dates.' },
     'due-reports': { title: 'Due Reports', on: 'fees', custom: 'dues', adminOnly: true },
     receipts: { title: 'Receipts', on: 'payments', custom: 'receipts', adminOnly: true },

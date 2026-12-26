@@ -80,9 +80,9 @@ function exportRows(definition, rows, display) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function Editor({ definition, values, references, close, save, onDelete }) {
+function Editor({ collection, definition, values, references, close, save, onDelete }) {
   return <Modal wide title={(values?._id ? 'Edit: ' : 'Add: ') + definition.label} close={close}>
-    <FieldForm fields={definition.fields} values={values ?? {}} refs={references} close={close} submit={save} button="Save record">
+    <FieldForm fields={definition.fields} values={values ?? {}} refs={references} collection={collection} close={close} submit={save} button="Save record">
       {onDelete && <button type="button" className="danger" onClick={onDelete}>Delete event</button>}</FieldForm></Modal>;
 }
 
@@ -136,7 +136,7 @@ function Records({ module, user, initialAdd, year, target }) {
     <button className="danger" disabled={deleting === row._id} onClick={() => remove(row)}>Delete</button></div>;
   const selected = (data ?? []).find(row => row._id === profile);
   const classField = definition.fields.find(field => field.key === 'classId');
-  const editor = editing && <Editor definition={definition} values={editing} references={initialAdd && target?.classId && references.students ? { ...references, students: references.students.filter(row => row.classId === target.classId) } : references} save={save} close={() => setEditing(null)}
+  const editor = editing && <Editor collection={module} definition={definition} values={editing} references={initialAdd && target?.classId && references.students ? { ...references, students: references.students.filter(row => row.classId === target.classId) } : references} save={save} close={() => setEditing(null)}
     onDelete={module === 'calendar' && editing._id ? async () => { if (await remove(editing)) setEditing(null); } : undefined} />;
   if (module === 'students' && selected) return <>
     <PersonProfile key={selected.updatedAt} kind="students" id={selected._id} user={user} back={() => setProfile('')}

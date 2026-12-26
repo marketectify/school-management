@@ -48,8 +48,8 @@ export function useRecords(keys) {
     setState(previous => ({ ...previous, loading: true, error: '' }));
     Promise.all(id.split(',').filter(Boolean).map(async (key, index) => {
       try { return [key, await api('records/' + key)]; }
-      catch (error) { if (!index && ![403, 404].includes(error.status)) throw error; return [key, []]; }
-    })).then(rows => live && setState({ loading: false, error: '', data: Object.fromEntries(rows) }),
+      catch (error) { if (!index && ![403, 404].includes(error.status)) throw error; return [key, [], true]; }
+    })).then(rows => live && setState({ loading: false, error: '', data: Object.fromEntries(rows), closed: rows.filter(row => row[2]).map(row => row[0]) }),
       error => live && setState({ loading: false, error: error.message, data: {} }));
     return () => { live = false; };
   }, [id, revision]);
@@ -157,7 +157,7 @@ export function Input({ field, value, onChange, refs = {}, collection, onError }
 export function FieldForm({ fields: given, values = {}, refs, collection, submit, close, button = 'Save', custom = [], children }) {
   const settings = useSettings();
   const fields = given.map(field => field.key === 'section' && settings['section-settings']?.names ? { ...field, suggest: settings['section-settings'].names.split(',').map(value => value.trim()).filter(Boolean) } : field.key === 'religion' ? { ...field, suggest: (refs?.religions ?? []).filter(row => row.status === 'Active').map(row => row.name) } : field);
-  const [form, setForm] = useState(() => Object.fromEntries(fields.map(field => [field.key, values[field.key] ?? field.initial ?? ''])));
+  const [form, setForm] = useState(() => Object.fromEntries(fields.map(field => [field.key, values[field.key] ?? field.initial ?? (field.type === 'items' && !isOptional(field) ? [{ name: '', quantity: 1, amount: 0 }] : '')])));
   const [extra, setExtra] = useState(() => ({ ...(values.custom ?? {}) }));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
