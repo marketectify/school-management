@@ -7,6 +7,8 @@ import mongoose from 'mongoose';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { dailyBackup } from './backup.js';
+import { deviceRoutes } from './device.js';
 import { frontendDirectory } from './frontend.js';
 import { catalog, roles } from '../catalog.js';
 import { connect, models, Session, User } from './db.js';
@@ -286,6 +288,7 @@ app.delete('/api/records/:collection/:id', async (req, res) => {
 
 app.use('/site', siteRoutes());
 app.use('/verify', verifyRoutes());
+app.use('/iclock', deviceRoutes());
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
 const dist = frontendDirectory;
 if (existsSync(dist)) {
@@ -355,7 +358,7 @@ try {
   console.log('School management API listening on port ' + port);
   // Scheduled messages and workflow rules. The host may sleep, so a missed run catches up on the next start.
   let running = false;
-  const tick = async () => { if (running || mongoose.connection.readyState !== 1) return; running = true; try { await runDue(); } catch (error) { console.error('Scheduled work: ' + error.name); } finally { running = false; } };
+  const tick = async () => { if (running || mongoose.connection.readyState !== 1) return; running = true; try { await runDue(); await dailyBackup(); } catch (error) { console.error('Scheduled work: ' + error.name); } finally { running = false; } };
   if (mongoose.connection.readyState === 1) refreshLive().catch(error => console.error('Settings: ' + error.name));
   setTimeout(tick, 15000).unref(); setInterval(tick, 5 * 60000).unref();
 } catch (error) {

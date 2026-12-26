@@ -20,6 +20,7 @@ jobs:
     env:
       SEED_ADMIN_EMAIL: owner@example.com
       SEED_ADMIN_PASSWORD: test-only-password-1
+      BACKUP_DIR: /tmp/school-backups
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -39,7 +40,7 @@ jobs:
         run: node tests/api.mjs
       - name: Every page
         if: ${{ !cancelled() }}
-        run: npm install --no-save --prefix tests playwright-core@1 && node tests/flows.mjs && node tests/pages.mjs
+        run: npm install --no-save --prefix tests playwright-core@1 && node tests/flows.mjs && node tests/call.mjs && node tests/pages.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots, retention-days: 5, if-no-files-found: ignore }

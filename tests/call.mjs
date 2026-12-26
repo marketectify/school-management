@@ -1,0 +1,13 @@
+// Two people in two browsers call each other with a pretend camera and microphone.
+import { createRequire } from 'node:module';
+import { client, finish, ok, root, script, start } from './lib.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright-core'); const db = 'call_' + Date.now(); script(root, 'server/seed.js', db); script(root, 'server/seed-demo.js', db);
+const app = await start(root, db), owner = client(app.url), other = client(app.url), secret = 'test-only-password-4'; await owner.login(process.env.SEED_ADMIN_EMAIL, process.env.SEED_ADMIN_PASSWORD); await owner('POST', 'users', { name: 'Call Teacher', email: 'call@example.com', password: secret, role: 'teacher', studentIds: [] }); await other.login('call@example.com', secret);
+const open = async call => { const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns'] }); const context = await browser.newContext({ permissions: ['camera', 'microphone'] }); const [name, value] = call.cookie().split('='); await context.addCookies([{ name, value, url: app.url }]); const page = await context.newPage(); page.setDefaultTimeout(30000); await page.goto(app.url + '/#/contacts'); await page.waitForSelector('.wa-call'); return { browser, page }; };
+const one = await open(owner), two = await open(other);
+try {
+  await one.page.getByLabel('Call contact').selectOption({ label: 'Call Teacher' }); await one.page.getByLabel('Start video call').click(); await two.page.waitForSelector('text=is calling'); await two.page.click('text=Accept video'); for (const side of [one, two]) await side.page.waitForFunction(() => /^\d\d:\d\d$/.test(document.querySelector('.wa-call-timer')?.textContent.trim())); ok(true, 'both sides connect');
+  for (const [name, side] of [['caller', one], ['receiver', two]]) ok(await side.page.waitForFunction(() => { const video = [...document.querySelectorAll('.wa-call-people video')].at(-1); return video && video.videoWidth > 0 && video.srcObject.getAudioTracks().length === 1; }).then(() => true, () => false), name + ' sees and hears the other side');
+  await one.page.getByLabel('Mute').click(); ok(await one.page.getByLabel('Unmute').count() === 1, 'mute'); await one.page.getByLabel('End call').click(); await two.page.waitForSelector('text=Call ended.'); ok(true, 'hanging up ends it for both');
+} catch (error) { ok(false, 'call: ' + error.message.split('\n')[0] + ' ' + await one.page.locator('.wa-call').innerText().catch(() => '')); }
+await one.browser.close(); await two.browser.close(); await app.stop(); finish('Call');
