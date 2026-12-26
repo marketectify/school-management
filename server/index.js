@@ -223,7 +223,7 @@ async function validatedFields(req, existing) {
     }
   }
   if (req.record.key === 'fleet' && (result.onTime > result.trips || result.riders > result.seats)) throw Object.assign(new Error('On-time trips and occupied seats must fit their totals.'), { status: 400 });
-  if (result.start && result.end && result.end <= result.start) throw Object.assign(new Error('End time must follow start time.'), { status: 400 });
+  if (result.start && result.end && result.end <= result.start) throw Object.assign(new Error(/^\d{4}-/.test(result.start) ? 'The end date must be after the start date.' : 'End time must follow start time.'), { status: 400 });
   // A rule may refuse the change or fill in calculated values.
   Object.assign(change.set, await before[key]?.({ record: result, existing, schoolId: req.schoolId ?? null, user: req.user, req }));
   for (const name of Object.keys(change.set)) delete change.unset[name];
