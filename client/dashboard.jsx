@@ -14,7 +14,7 @@ const sum = (rows,key) => rows.reduce((total,row) => total + (row[key] || 0),0);
 const valid = row => ['Present','Late'].includes(row.status);
 const day = date => date.toLocaleDateString('en-CA');
 const shift = (date,n) => new Date(date.getFullYear(),date.getMonth(),date.getDate()+n);
-const keys = ['classes','students','teachers','attendance','results','exams','payments','fees','admissions','library','loans','fleet','delivery','transport'];
+const keys = ['classes','students','teachers','attendance','results','exams','payments','fees','admissions','library','loans','fleet','messageLog','transport'];
 
 function Card({ section, title, children, wide, footer }) {
   return <article className={'erp-card panel' + (wide ? ' erp-wide' : '')}><div className="erp-card-title"><small>{section}</small><h2>{title}</h2></div>
@@ -105,7 +105,7 @@ export default function Dashboard({ user, counts, go, year, years, onYear, schoo
   const fees=new Set((data?.fees??[]).filter(row=>studentIds.has(row.studentId)).map(row=>row._id));
   const payments=(data?.payments??[]).filter(row=>fees.has(row.feeId)&&inPeriod(row.date));
   const admissions=(data?.admissions??[]).filter(row=>inPeriod(row.date));
-  const deliveries=(data?.delivery??[]).filter(row=>inPeriod(row.date));
+  const deliveries=(data?.messageLog??[]).filter(row=>inPeriod(row.date)).map(row=>({date:row.date,channel:row.channel==='In app'?'App Push':row.channel,delivered:row.status==='Failed'?0:1,failed:row.status==='Failed'?1:0,pending:0,queued:0}));
   const fleet=(data?.fleet??[]).filter(row=>inPeriod(row.date));
   const books=data?.library??[];
   const allLoans=(data?.loans??[]).filter(row=>studentIds.has(row.studentId));
@@ -194,7 +194,7 @@ export default function Dashboard({ user, counts, go, year, years, onYear, schoo
       <Card section="Attendance" title="Attendance Breakdown"><div className="erp-summary"><Ring value={ratio(attendance.filter(valid).length,attendance.length)} color="#18b833"/><div><strong className="big-number">{number(attendance.filter(valid).length)}</strong> / {number(attendance.length)}<p className="muted">Present or late</p></div></div>
         <Stats items={['Present','Absent','On leave','Late'].map(status=>[status,attendance.filter(row=>row.status===status).length])}/>
         <div className="erp-subhead">By class</div>{groups.map((group,i)=>{const entries=attendance.filter(row=>group.students.some(student=>student._id===row.studentId));return <Bar key={group._id} label={group.name} value={ratio(entries.filter(valid).length,entries.length)} color={palette[(i+2)%3]}/>;})}</Card>
-      <Card section="Engagement" title="Weekly Communication Trend" wide footer={action('delivery','Delivery logs')}><strong className="big-number">{number(week.reduce((n,d)=>n+sum(deliveries.filter(row=>row.date===d),'delivered'),0))}</strong><p className="muted">Delivered in the last 7 days</p>
+      <Card section="Engagement" title="Weekly Communication Trend" wide footer={action('s/message-log','Message log')}><strong className="big-number">{number(week.reduce((n,d)=>n+sum(deliveries.filter(row=>row.date===d),'delivered'),0))}</strong><p className="muted">Delivered in the last 7 days</p>
         <Plot type="area" label="Weekly communication trend" labels={week.map(d=>d.slice(5))} series={channels.map(name=>({name,values:week.map(d=>sum(deliveries.filter(row=>row.channel===name&&row.date===d),'delivered'))}))}/></Card>
       <Card section="Reach" title="Parent Engagement" footer={action('accounts','View accounts')}><Ring value={ratio(activeParents,parents.length)} label="Parents who sent a message"/>
         {[['Highly active',parentCounts.filter(n=>n>=3).length],['Active',parentCounts.filter(n=>n>0&&n<3).length],['No messages',parentCounts.filter(n=>n===0).length]].map(([l,n],i)=><Bar key={l} label={l} value={ratio(n,parents.length)} color={palette[i]}/>)}</Card>
@@ -204,9 +204,9 @@ export default function Dashboard({ user, counts, go, year, years, onYear, schoo
       <Card section="Inbox" title="Recent Parent Messages" footer={action('messages','View all messages')}>
         {inbox.filter(row=>sender(row)?.role==='parent').slice(0,3).map(row=><div className="erp-list-row" key={row._id}><i><DashboardIcon name="mail" /></i><div><strong>{sender(row).name}</strong><p className="erp-snippet">{row.body}</p><button onClick={()=>go('messages',false,{to:row.from})}>Reply</button></div></div>)}
         {!inbox.some(row=>sender(row)?.role==='parent')&&<p className="muted">No parent messages yet.</p>}</Card>
-      <Card section="Delivery" title="Delivery Success" footer={action('delivery','Manage delivery logs')}><Ring value={ratio(delivered,delivered+failed)} label="Overall success rate" color="#18b833"/>
+      <Card section="Delivery" title="Delivery Success" footer={action('s/message-log','Message log')}><Ring value={ratio(delivered,delivered+failed)} label="Overall success rate" color="#18b833"/>
         {channels.map((name,i)=>{const rows=deliveries.filter(row=>row.channel===name);return <Bar key={name} label={name} value={ratio(sum(rows,'delivered'),sum(rows,'delivered')+sum(rows,'failed'))} color={palette[i]}/>;})}
-        <Stats items={[[ 'Failed',number(failed)],['Pending',number(sum(deliveries,'pending'))],['Queued',number(sum(deliveries,'queued'))]]}/></Card>
+        <Stats items={[[ 'Sent',number(delivered)],['Failed',number(failed)]]}/></Card>
       <Card section="Insights" title="Enrollment & Growth Trend" wide footer={action('students','View students')}><Stats items={[[ 'Total students',students.length],['New admissions',admissions.length]]}/>
         <Plot label="Enrollment and growth trend" labels={monthLabels} series={[{name:'Enrollments',values:monthCount(students,'joined')},{name:'Applications',values:monthCount(admissions,'date')}]}/></Card>
       <Card section="Demographics" title="Gender Distribution">{groups.map(group=><div className="erp-bar" key={group._id}><div><span>{group.name} · {group.section}</span><strong>{group.students.length}</strong></div><div className="risk-stack">{['Male','Female','Other','Unspecified'].map((g,i)=><span key={g} title={g+': '+group.students.filter(s=>(s.gender||'Unspecified')===g).length} style={{flexGrow:group.students.filter(s=>(s.gender||'Unspecified')===g).length,background:['#516ddd','#ec5b9d','#45b988','#a8adc0'][i]}}/>)}</div></div>)}

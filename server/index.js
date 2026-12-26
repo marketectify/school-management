@@ -13,7 +13,7 @@ import { connect, models, Session, User } from './db.js';
 import { announce, checkLimit, clientIp, guard, hookEvents, maintenance, publicRoutes, refreshLive, systemRoutes } from './system.js';
 import { siteRoutes } from './site.js';
 import { runDue } from './actions/communication.js';
-import { settingsForms } from '../modules/index.js';
+import { settingsForms, privateFields } from '../modules/index.js';
 import { Attachment, platformRoutes, Setting, settingValue } from './platform.js';
 import { readFields, updateOf } from './records.js';
 import { after, before, removed as cleared } from './effects.js';
@@ -193,8 +193,8 @@ app.use('/api/records/:collection', async (req, res, next) => {
 });
 
 app.get('/api/records/:collection', async (req, res) => {
-  const { model, scope } = req.record;
-  res.json(await model.find(scope).sort({ createdAt: -1 }));
+  const { key, model, scope } = req.record; const hidden = req.user.role !== 'admin' && privateFields[key];
+  res.json(await model.find(scope).select(hidden ? hidden.map(name => '-' + name).join(' ') : '').sort({ createdAt: -1 }));
 });
 
 async function validatedFields(req, existing) {

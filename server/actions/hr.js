@@ -45,11 +45,12 @@ export default {
   // One draft slip per person for the month. Running it again never doubles a slip.
   'payroll-run': { title: 'Payroll', resource: 'payroll', level: 'create', async run({ schoolId, body }) {
     const { month, structureId, group, cut = 'Yes' } = body; if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) fail('Choose a month.'); if (!['teachers', 'staff'].includes(group)) fail('Choose teachers or staff.');
-    const plan = isId(structureId) && await models.salaryStructures.findOne({ _id: structureId, schoolId }); if (!plan) fail('Choose a salary structure.', 404);
+    const plans = new Map((await models.salaryStructures.find({ schoolId })).map(row => [String(row._id), row])), common = structureId ? plans.get(String(structureId)) ?? fail('Choose a salary structure.', 404) : null;
     const [collection, link] = kinds[group]; const picked = Array.isArray(body.ids) && body.ids.length ? { _id: { $in: body.ids.every(isId) ? body.ids : fail('Choose valid people.') } } : {};
     const people = await models[group].find({ schoolId, status: { $ne: 'Inactive' }, ...picked }); const done = new Set((await models.payroll.find({ schoolId, month, status: { $ne: 'Cancelled' } })).map(row => String(row[link] ?? '')));
-    const unpaid = await models[collection].find({ schoolId, date: { $regex: '^' + month }, status: { $in: ['Absent', 'Half day'] } }); const allowances = (plan.housing ?? 0) + (plan.medical ?? 0) + (plan.transport ?? 0), deductions = (plan.tax ?? 0) + (plan.fund ?? 0) + (plan.other ?? 0);
-    const rows = people.filter(row => !done.has(String(row._id))).map(row => { const days = unpaid.filter(item => String(item[link]) === String(row._id)).reduce((t, item) => t + (item.status === 'Absent' ? 1 : .5), 0); const absent = cut === 'No' ? 0 : Math.round(plan.basic / 30 * days);
+    const unpaid = await models[collection].find({ schoolId, date: { $regex: '^' + month }, status: { $in: ['Absent', 'Half day'] } });
+    const own = row => plans.get(String(row.salaryId ?? '')) ?? common; const waiting = people.filter(row => !done.has(String(row._id))); if (waiting.length && !waiting.some(own)) fail('Choose a salary structure here, or on each person.');
+    const rows = waiting.filter(own).map(row => { const plan = own(row), allowances = (plan.housing ?? 0) + (plan.medical ?? 0) + (plan.transport ?? 0), deductions = (plan.tax ?? 0) + (plan.fund ?? 0) + (plan.other ?? 0); const days = unpaid.filter(item => String(item[link]) === String(row._id)).reduce((t, item) => t + (item.status === 'Absent' ? 1 : .5), 0); const absent = cut === 'No' ? 0 : Math.round(plan.basic / 30 * days);
       return { schoolId, name: row.name, [link]: row._id, month, basic: plan.basic, allowances, bonus: 0, deductions, absent, net: Math.max(0, plan.basic + allowances - deductions - absent), status: 'Draft', notes: plan.name + (days ? ' · ' + days + ' days absent' : '') }; });
     if (rows.length) await models.payroll.insertMany(rows); return { added: rows.length, skipped: people.length - rows.length };
   } },

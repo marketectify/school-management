@@ -23,6 +23,7 @@ export default {
     'send-whatsapp': { title: 'Send WhatsApp Message', on: 'messageLog', custom: 'messenger', props: { channel: 'WhatsApp' }, adminOnly: true },
     'bulk-whatsapp': { title: 'Bulk WhatsApp', on: 'messageLog', custom: 'messenger', props: { channel: 'WhatsApp', bulk: true }, adminOnly: true },
     'whatsapp-templates': { title: 'WhatsApp Templates', on: 'messageTemplates', filter: { channel: ['WhatsApp', 'Any'] }, defaults: { channel: 'WhatsApp' } },
+    'message-log': { title: 'Message Log', on: 'messageLog', readOnly: true, adminOnly: true },
     'whatsapp-log': { title: 'WhatsApp Log', on: 'messageLog', filter: { channel: 'WhatsApp' }, readOnly: true, adminOnly: true },
     'email-notifications': { title: 'Email Notifications', on: 'messageLog', custom: 'messenger', props: { channel: 'Email', bulk: true }, adminOnly: true },
     'push-notifications': { title: 'Push Notifications', on: 'messageLog', custom: 'messenger', props: { channel: 'In app', bulk: true }, adminOnly: true, note: 'Shown in the bell inside the software for every chosen account.' },

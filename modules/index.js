@@ -33,4 +33,8 @@ export function applyPacks(catalog) {
   }
   return catalog;
 }
+// Lists that can be filled from an Excel or CSV file.
+export const importable = ['students', 'teachers', 'staff', 'guardians', 'classes', 'subjects', 'holidays', 'library', 'stockItems', 'alumni'];
+// Only administrators see these; everyone else receives the record without them.
+export const privateFields = { teachers: ['salaryId', 'bank', 'routeId', 'address', 'dob'], staff: ['salaryId', 'bank', 'routeId', 'address', 'dob'] };
 export const isOptional = field => field.optional || ['notes', 'reference'].includes(field.key);
