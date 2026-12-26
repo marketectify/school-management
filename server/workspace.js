@@ -1,5 +1,6 @@
 import { today } from './records.js';
 import express from 'express';
+import { pushTo } from './push.js';
 import mongoose from 'mongoose';
 import { models } from './db.js';
 
@@ -51,9 +52,13 @@ const Activity = mongoose.model('WorkspaceActivity', new Schema({
   read: { type: Boolean, default: false },
 }, { timestamps: true }));
 
-export function recordActivity(owner, title, kind) {
-  return Activity.create({ owner, title, kind });
+export async function recordActivity(owner, title, kind) {
+  const row = await Activity.create({ owner, title, kind });
+  if (['Notice', 'Alert'].includes(kind)) pushTo(owner).catch(() => {});
+  return row;
 }
+// Who has opened an announcement or notice.
+const ItemRead = mongoose.model('ItemRead', new Schema({ kind: { type: String, enum: ['announcements', 'notices'], required: true }, itemId: { type: objectId, required: true }, userId: { type: objectId, required: true }, name: String, role: String }, { timestamps: true }).index({ itemId: 1, userId: 1 }, { unique: true }));
 
 export function workspaceRoutes(User) {
   const router = express.Router();
@@ -136,6 +141,12 @@ export function workspaceRoutes(User) {
     }
     res.status(201).json(await School.create({ name: name.trim(), campus: campus.trim() }));
   });
+  router.post('/reads', async (req, res) => {
+    const { kind, ids } = req.body ?? {}; if (!['announcements', 'notices'].includes(kind) || !Array.isArray(ids) || ids.length > 200 || ids.some(id => !mongoose.isObjectIdOrHexString(id))) return res.sendStatus(400);
+    if (req.user.role === 'admin') return res.sendStatus(204); const real = await models[kind].find({ _id: { $in: ids } }).select('_id').lean();
+    if (real.length) await ItemRead.bulkWrite(real.map(row => ({ updateOne: { filter: { itemId: row._id, userId: req.user._id }, update: { $setOnInsert: { kind, name: req.user.name, role: req.user.role } }, upsert: true } })), { ordered: false }); res.sendStatus(204);
+  });
+  router.get('/reads/:kind', async (req, res) => { if (req.user.role !== 'admin') return res.sendStatus(403); res.json(await ItemRead.find({ kind: String(req.params.kind) }).select('itemId name role createdAt').sort({ createdAt: -1 }).limit(5000).lean()); });
   router.get('/contacts', async (req, res) => {
     res.json(await User.find({ _id: { $ne: req.user._id }, ...await contactScope(req.user) })
       .select('name role').sort('name').limit(200));

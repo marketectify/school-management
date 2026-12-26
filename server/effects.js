@@ -4,6 +4,8 @@ import { models } from './db.js';
 import { Setting } from './platform.js';
 import { clientIp, refreshLive } from './system.js';
 import { fail, today } from './records.js';
+import { accountsFor } from './actions/communication.js';
+import { recordActivity } from './workspace.js';
 import { campusEffects } from './actions/campus.js';
 import { reportEffects } from './actions/reports.js';
 import { financeEffects } from './actions/finance.js';
@@ -26,7 +28,11 @@ export const before = {
   },
   staffLeaves({ record }) { if (record.to < record.date) fail('The end date must follow the start date.'); },
 };
+const tell = async (query, text, kind) => { const accounts = await accountsFor(query); for (const account of accounts) await recordActivity(account._id, text.slice(0, 500), kind); return accounts.length; };
 export const after = {
+  async announcements({ record, existing, schoolId }) { if ((record.status ?? 'Published') === 'Published' && record.date <= today() && (!existing || existing.status === 'Draft')) await tell({ audience: record.audience || 'Everyone', schoolId }, record.name + ': ' + (record.body ?? ''), 'Notice'); },
+  async healthAlerts({ record, existing, schoolId }) { if (record.status === 'Active' && existing?.status !== 'Active' && record.date <= today()) await tell({ audience: record.for || 'Everyone', schoolId }, 'Health alert, ' + record.name + ': ' + record.advice, 'Alert'); },
+  async sickRoom({ record, existing, schoolId }) { if (!existing || existing.status !== record.status) { const student = await models.students.findById(record.studentId).select('name'); const told = await tell({ studentIds: [record.studentId], schoolId }, (student?.name ?? 'Your child') + (record.status === 'In care' ? ' is in the school sick room: ' + record.complaint + (record.treatment ? '. Treatment: ' + record.treatment : '') : record.status === 'Sent home' ? ' is being sent home from the sick room.' : ' is feeling better and is back in class.'), 'Alert'); if (told && record.told !== 'Yes') { await models.sickRoom.updateOne({ _id: record._id }, { $set: { told: 'Yes' } }); record.told = 'Yes'; } } },
   async academicYears({ record, schoolId }) { if (record.current !== 'Yes') return; await models.academicYears.updateMany({ schoolId, _id: { $ne: record._id } }, { $set: { current: 'No' } }); await Setting.updateOne({ schoolId, key: 'academic-year' }, { $set: { value: { name: record.name } } }, { upsert: true }); },
   bannedIps: refreshLive,
   ...financeEffects.after,

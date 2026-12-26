@@ -1,4 +1,5 @@
 import express from 'express';
+import { pushRoutes } from './push.js';
 import mongoose from 'mongoose';
 import dns from 'node:dns/promises';
 import net from 'node:net';
@@ -56,6 +57,7 @@ export function systemRoutes() {
   const router = express.Router(); const owner = (req, _res, next) => req.user.role === 'admin' && !req.user.access ? next() : fail('Only a full administrator can open this.', 403); const setup = (req, _res, next) => req.user.role === 'admin' && allowed(req.user, 'settings', req.method === 'GET' ? 'view' : 'edit') ? next() : fail('Your role does not allow this action.', 403); const school = req => req.schoolId ?? null;
   const audit = (req, action, target) => AdminAudit.create({ actor: req.user.name, action, target, kind: 'user' }).catch(() => {});
   // Sessions and two step sign in belong to the person who is signed in.
+  pushRoutes(router);
   router.get('/sessions', async (req, res) => { const everyone = req.query.all === '1' && req.user.role === 'admin' && !req.user.access; const rows = await Session.find({ expiresAt: { $gt: new Date() }, ...(everyone ? {} : { userId: req.user._id }) }).sort({ _id: -1 }).limit(300).lean(); const people = new Map((await User.find({ _id: { $in: rows.map(row => row.userId) } }).select('name role')).map(row => [String(row._id), row])); const mine = sessionDigest(req); res.json(rows.map(row => ({ _id: row._id, name: people.get(String(row.userId))?.name ?? 'Removed account', role: people.get(String(row.userId))?.role, agent: row.agent, ip: row.ip, started: row._id.getTimestamp(), ends: row.expiresAt, current: row.digest === mine }))); });
   router.delete('/sessions/:id', async (req, res) => { if (!isId(req.params.id)) fail('Session not found.', 404); const row = await Session.findOneAndDelete({ _id: req.params.id, digest: { $ne: sessionDigest(req) }, ...(req.user.role === 'admin' && !req.user.access ? {} : { userId: req.user._id }) }); if (!row) fail('Session not found.', 404); res.sendStatus(204); });
   router.post('/sessions/end-others', async (req, res) => { const result = await Session.deleteMany({ userId: req.user._id, digest: { $ne: sessionDigest(req) } }); res.json({ ended: result.deletedCount }); });
