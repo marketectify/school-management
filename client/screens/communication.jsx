@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { api } from '../api.js';
 import { catalog } from '../../catalog.js';
 import { act } from './row-actions.jsx';
 import { RecordScreen } from './screen.jsx';
@@ -6,12 +7,24 @@ import { Pick } from './academic.jsx';
 import { whatsapp } from './hr.jsx';
 import { PrintSheet, Letterhead, Signatures, Btn, canWrite, Heading, Icon, isoToday, nameOf, openAttachment, Panel, Pill, showDay, Table, Tiles, toCsv, useNotice, useRecords, useSettings } from './kit.jsx';
 
+// Tells the school who has opened what. Administrators see the names.
+export function useReads(kind, user, rows) {
+  const [reads, setReads] = useState([]); const ids = rows.map(row => row._id).join(',');
+  useEffect(() => { if (user.role === 'admin') api('workspace/reads/' + kind).then(setReads, () => {}); else if (ids) api('workspace/reads', 'POST', { kind, ids: ids.split(',').slice(0, 200) }).catch(() => {}); }, [kind, ids, user.role]);
+  return reads;
+}
+export function ReadBy({ rows, reads }) {
+  const [open, setOpen] = useState(''); const settings = useSettings(); const list = reads.filter(row => row.itemId === open);
+  return <Panel title="Who has read them" note="Counts people who opened the page with their own account"><Table rows={rows.slice(0, 50)} empty="Nothing published yet." columns={[['Title', row => <strong>{row.name}</strong>], ['For', row => row.audience || 'Everyone'], ['Date', row => showDay(row.date, settings)], ['Read by', row => reads.filter(item => item.itemId === row._id).length], ['', row => reads.some(item => item.itemId === row._id) && <Btn onClick={() => setOpen(open === row._id ? '' : row._id)}>{open === row._id ? 'Hide names' : 'See names'}</Btn>]]} />{list.length > 0 && <Table rows={list} columns={[['Name', row => row.name], ['Role', row => row.role], ['Opened', row => new Date(row.createdAt).toLocaleString()]]} />}</Panel>;
+}
+export function Announcements(props) { const store = useRecords(['announcements']); const rows = store.list('announcements').filter(row => row.status !== 'Draft'); const reads = useReads('announcements', props.user, rows); return <><RecordScreen {...props} />{props.user.role === 'admin' && <ReadBy rows={rows} reads={reads} />}</>; }
 const audiences = ['Everyone', 'Parents', 'Students', 'Teachers', 'Staff'];
 export function Notices(props) {
   const store = useRecords(['notices']); const settings = useSettings(); const [, , warn] = useNotice(); const [manage, setManage] = useState(false); const [printing, setPrinting] = useState(null); const today = isoToday(); const edit = canWrite(props.user, 'notices');
   const live = store.list('notices').filter(row => row.status === 'Published' && row.date <= today && (!row.expiry || row.expiry >= today)).sort((a, b) => (b.category === 'Emergency') - (a.category === 'Emergency') || (b.pinned === 'Yes') - (a.pinned === 'Yes') || b.date.localeCompare(a.date));
+  const reads = useReads('notices', props.user, live);
   if (manage) return <><div className="sx-tabs"><Btn onClick={() => { setManage(false); store.reload(); }}>Back to the board</Btn></div><RecordScreen {...props} /></>;
-  return <><Heading title="Notice Board" group="Communication">{edit && <Btn primary icon="edit" onClick={() => setManage(true)}>Add or edit notices</Btn>}</Heading>{live.length ? <div className="sx-board">{live.map(row => <article key={row._id} className={row.category === 'Emergency' ? 'urgent' : ''}><header><Pill>{row.category}</Pill>{row.pinned === 'Yes' && <Icon name="pin" />}</header><h2>{row.name}</h2><p>{row.body}</p><footer><small>{showDay(row.date, settings)} · {row.audience}</small><div>{row.file && <Btn icon="download" onClick={() => openAttachment(row.file).catch(warn)}>File</Btn>}<Btn icon="print" aria-label={'Print ' + row.name} onClick={() => setPrinting(row)} /></div></footer></article>)}</div> : <Panel><p className="sx-empty">No notices right now.</p></Panel>}
+  return <><Heading title="Notice Board" group="Communication">{edit && <Btn primary icon="edit" onClick={() => setManage(true)}>Add or edit notices</Btn>}</Heading>{live.length ? <div className="sx-board">{live.map(row => <article key={row._id} className={row.category === 'Emergency' ? 'urgent' : ''}><header><Pill>{row.category}</Pill>{row.pinned === 'Yes' && <Icon name="pin" />}</header><h2>{row.name}</h2><p>{row.body}</p><footer><small>{showDay(row.date, settings)} · {row.audience}</small><div>{row.file && <Btn icon="download" onClick={() => openAttachment(row.file).catch(warn)}>File</Btn>}<Btn icon="print" aria-label={'Print ' + row.name} onClick={() => setPrinting(row)} /></div></footer></article>)}</div> : <Panel><p className="sx-empty">No notices right now.</p></Panel>}{props.user.role === 'admin' && live.length > 0 && <ReadBy rows={live} reads={reads} />}
     {printing && <PrintSheet title="Notice" close={() => setPrinting(null)}><Letterhead title="Notice" number={showDay(printing.date, settings)} /><h2 className="sx-doc-title">{printing.name}</h2><p className="note-body">{printing.body}</p><Signatures names={['Principal']} /></PrintSheet>}</>;
 }
 export function Messenger({ screen, channel, bulk, audience: first = 'Parents', user }) {

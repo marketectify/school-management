@@ -25,7 +25,7 @@ import { recoverAdministrator } from './admin-recovery.js';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
+app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null, frameSrc: ["'self'", 'https://www.openstreetmap.org'] } } }));
 app.use(['/api/workspace/assignment-file', '/api/workspace/files', '/api/attachments', '/api/system/restore'], express.json({ limit: '3mb' }));
 app.use('/api', express.json({ limit: '100kb' }));
 app.use('/api', guard);

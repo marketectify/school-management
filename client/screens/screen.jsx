@@ -59,6 +59,7 @@ const customs = {
   idCards: from(reports, 'IdCards'),
   insight: from(insights, 'Insight'),
   aiCenter: from(insights, 'AiCenter'),
+  announcements: from(communication, 'Announcements'),
   notices: from(communication, 'Notices'),
   messenger: from(communication, 'Messenger'),
   rules: from(communication, 'Rules'),

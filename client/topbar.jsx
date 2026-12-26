@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { layoutOptions } from './workspace-layout.js';
 import { Icon, IconButton, Person, shortTime, showDate } from './workspace-ui.jsx';
+const PushSwitch = React.lazy(() => import('./screens/push.jsx').then(module => ({ default: module.PushSwitch })));
 
 const actions = [
   ['New Student','students','cap','Admit & assign to a class'], ['New Teacher','teachers','users','Add faculty & subjects'],
@@ -169,7 +170,7 @@ export default function TopBar({ user, go, modules, year, setYear, years, layout
             </div>
             {!row.read && <span className="wa-dot wa-blue pop-end" />}</div>)}
           {!activityRows.length && <p className="wa-empty">No matching notifications.</p>}</div>
-          <button className="pop-footer" onClick={() => open('activity')}>View all notifications <Icon name="forward" /></button></>}
+          <React.Suspense fallback={null}><PushSwitch compact /></React.Suspense><button className="pop-footer" onClick={() => open('activity')}>View all notifications <Icon name="forward" /></button></>}
         {menu === 'messages' && <><label className="message-search"><Icon name="search" /><input aria-label="Search messages" placeholder="Search messages…" value={messageQuery} onChange={event => setMessageQuery(event.target.value)} /></label>
           <div className="pop-list">{visibleThreads.map(({key,peer,row,unread:count}) =>
             <button className={'pop-row pop-message ' + (count ? 'unread' : '')} key={key} onClick={() => open(row.channel === 'mail' ? 'email' : 'messages',false,
