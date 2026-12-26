@@ -39,4 +39,4 @@ export const after = {
     for (const date of daysOf(record.date, record.to)) await models[model].updateOne({ [link]: record[link], date }, { $setOnInsert: { schoolId, status: 'On leave', notes: 'Approved leave' } }, { upsert: true });
   },
 };
-export const removed = { ...campusEffects.removed, bannedIps: refreshLive };
+export const removed = { async invoicePayments(record) { await models.invoices.updateOne({ _id: record.invoiceId, status: 'Paid' }, { $set: { status: 'Issued' } }); }, ...campusEffects.removed, bannedIps: refreshLive };

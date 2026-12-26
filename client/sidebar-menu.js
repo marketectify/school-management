@@ -30,7 +30,7 @@ export const sections = [
     ["Accounts",[["Expenses","s/expenses"],["Expense Category","s/expense-categories"],["Income","s/income"],["Ledger","s/ledger"],["Financial Reports","s/financial-reports"],["Tax Reports","s/tax-reports"]],"bank"]
   ]],
   ["Campus Operations", [
-    ["Library",[["Books","s/library-books"],["Categories","s/library-categories"],["Issue Books","s/issue-books"],["Return Books","s/return-books"],["Members","s/library-members"],["Reports","s/library-reports"],["Reservations","s/reservations"]],"library"],
+    ["Library",[["Books","s/library-books"],["Categories","s/library-categories"],["Issue Books","s/issue-books"],["Return Books","s/return-books"],["Books with Teachers","s/teacher-books"],["Members","s/library-members"],["Reports","s/library-reports"],["Reservations","s/reservations"]],"library"],
     ["Transport",[["Routes","s/routes"],["Pickup Points","s/pickup-points"],["Vehicles","s/vehicles"],["Drivers","s/drivers"],["Assign Vehicle","s/assign-vehicle"],["Assign Students","s/assign-students"],["GPS Tracking","s/gps"],["Route Scheduling","s/route-scheduling"],["Transport Fees","s/transport-fees"],["Fleet Logs","fleet"]],"bus"],
     ["Sports",[["Sports","s/sports"],["Players","s/players"]],"ball"],
     ["Hostel",[["Hostel List","s/hostels"],["Hostel Rooms","s/hostel-rooms"],["Room Types","s/room-types"],["Allocation","s/room-allocation"],["Fees","s/hostel-fees"],["Wardens","s/wardens"],["Visitor Log","s/hostel-visitors"]],"house"],

@@ -19,7 +19,7 @@ export default {
   screens: {
     payroll: { title: 'Employee Payroll', on: 'payroll', custom: 'payroll', adminOnly: true },
     'salary-structure': { title: 'Salary Structure', on: 'salaryStructures', adminOnly: true },
-    payslips: { title: 'Payslips', on: 'payroll', filter: { status: ['Approved', 'Paid'] }, print: ['payslip'], columns: ['name', 'month', 'basic', 'allowances', 'deductions', 'net', 'status'], readOnly: true, skipFlow: ['Paid', 'Cancelled'], adminOnly: true },
+    payslips: { title: 'Payslips', on: 'payroll', actions: ['emailPayslip'], filter: { status: ['Approved', 'Paid'] }, print: ['payslip'], columns: ['name', 'month', 'basic', 'allowances', 'deductions', 'net', 'status'], readOnly: true, skipFlow: ['Paid', 'Cancelled'], adminOnly: true },
     'leave-policies': { title: 'Leave Policies', on: 'leavePolicies' },
     'attendance-rules': { title: 'Attendance Rules', on: 'shifts', note: 'Teacher and staff attendance uses the active rule to mark someone late or half day from their time in and out.' },
     holidays: { title: 'Holidays', on: 'holidays' },

@@ -2,8 +2,8 @@ import { col, f } from './dsl.js';
 const G = 'Campus Operations', onOff = { Active: ['Inactive'], Inactive: ['Active'] }, book = { roles: ['librarian'] }, bus = { roles: ['transport'] }, desk = { roles: ['receptionist'] };
 export default {
   extend: {
-    library: 'genreId|Library category|>bookCategories?; shelf|Shelf or rack|text?; publisher|Publisher|text?; edition|Edition|text?; price|Price|number?',
-    loans: 'returned|Returned on|date?; fine|Fine|number?; condition|Condition|Good,Damaged,Lost?',
+    library: 'genreId|Library category|>bookCategories?; shelf|Shelf or rack|text?; publisher|Publisher|text?; edition|Edition|text?; price|Price|number?; barcode|Barcode|text?',
+    loans: 'returned|Returned on|date?; fine|Fine|number?; condition|Condition|Good,Damaged,Lost?; renewed|Times renewed|number?',
     transport: 'fee|Monthly fee|number?; start|First stop time|time?; end|School arrival|time?; status|Status|Active,Inactive?',
     studentTransport: 'fee|Monthly fee|number?; status|Status|Active,Stopped?',
     hostel: 'hostelId|Hostel|>hostels?; typeId|Room type|>roomTypes?; floor|Floor|text?; status|Status|Available,Maintenance?',
@@ -12,6 +12,7 @@ export default {
   flows: { loans: { Reserved: ['Issued', 'Returned'], Issued: ['Returned', 'Lost'], Lost: ['Returned'] }, studentTransport: { Active: ['Stopped'], Stopped: ['Active'] } },
   collections: {
     bookCategories: col('Book categories', G, 'name|Category; rack|Rack or shelf|text?; status|Status|Active,Inactive; notes|Notes|textarea?', { ...book, family: 'all', samples: ['Story books', 'Reference', 'Science', 'Islamic studies'], flow: onOff }),
+    teacherLoans: col('Books with teachers', G, 'bookId|Book|>library; teacherId|Teacher|>teachers; date|Issued on|date; due|Due back|date; returned|Returned on|date?; status|Status|Issued,Returned,Lost; notes|Notes|textarea?', { ...book, teacher: 'own', noSample: true, flow: { Issued: ['Returned', 'Lost'], Lost: ['Returned'] }, testRecord: { status: 'Issued', date: '2026-01-01', due: '2026-02-01' } }),
     libraryMembers: col('Library members', G, 'name|Member name; type|Type|Student,Teacher,Staff; studentId|Student|>students?; card|Card number; phone|Phone|text?; joined|Member since|date; expiry|Valid until|date?; status|Status|Active,Blocked; notes|Notes|textarea?', { ...book, samples: ['Amina Khan', 'Bilal Malik', 'Sara Ahmed'], flow: { Active: ['Blocked'], Blocked: ['Active'] } }),
     vehicles: col('Vehicles', G, 'name|Number plate; model|Model; type|Type|Bus,Van,Car,Rickshaw; seats|Seats|number; insurance|Insurance until|date?; fitness|Fitness until|date?; service|Next service|date?; status|Status|Active,Maintenance,Retired; notes|Notes|textarea?', { ...bus, samples: ['KHI-1234', 'KHI-5678', 'KHI-9012'], flow: { Active: ['Maintenance', 'Retired'], Maintenance: ['Active', 'Retired'] } }),
     drivers: col('Drivers', G, 'name|Driver name; phone|Phone; license|License number; licenseExpiry|License until|date?; vehicleId|Vehicle|>vehicles?; address|Address|textarea?; status|Status|On duty,Off duty,Inactive; photo|Photo|image?', { ...bus, flow: { 'On duty': ['Off duty', 'Inactive'], 'Off duty': ['On duty', 'Inactive'], Inactive: ['On duty'] } }),
@@ -45,10 +46,11 @@ export default {
     healthAlerts: col('Health alerts', G, 'name|Alert; severity|Level|Low,Medium,High; date|Date|date; for|For|Everyone,Students,Teachers,Parents,Staff; advice|What to do|textarea; status|Status|Active,Closed', { teacher: 'view', family: 'all', samples: ['Seasonal flu reminder', 'Drink clean water', 'Heat alert'], flow: { Active: ['Closed'], Closed: ['Active'] } }),
   },
   screens: {
-    'library-books': { title: 'Books', on: 'library', cards: true, icon: 'library', columns: ['name', 'author', 'isbn', 'category', 'shelf', 'copies'] },
+    'library-books': { title: 'Books', on: 'library', print: ['bookLabel'], bulkPrint: 'bookLabel', cards: true, icon: 'library', columns: ['name', 'author', 'isbn', 'category', 'shelf', 'copies'] },
     'library-categories': { title: 'Library Categories', on: 'bookCategories' },
-    'issue-books': { title: 'Issue Books', on: 'loans', filter: { status: 'Issued' }, custom: 'issueBooks', adminOnly: true },
-    'return-books': { title: 'Return Books', on: 'loans', columns: ['bookId', 'studentId', 'date', 'due', 'returned', 'fine', 'status'], readOnly: true, note: 'Return works out the late fine and adds it to the student’s fees. The daily fine is in Settings, Library Settings.' },
+    'issue-books': { title: 'Issue Books', on: 'loans', filter: { status: 'Issued' }, custom: 'issueBooks', adminOnly: true, actions: ['renewLoan'] },
+    'teacher-books': { title: 'Books with Teachers', on: 'teacherLoans' },
+    'return-books': { title: 'Return Books', on: 'loans', actions: ['renewLoan'], columns: ['bookId', 'studentId', 'date', 'due', 'returned', 'fine', 'status'], readOnly: true, note: 'Return works out the late fine and adds it to the student’s fees. The daily fine is in Settings, Library Settings.' },
     'library-members': { title: 'Library Members', on: 'libraryMembers', print: ['memberCard'] },
     'library-reports': { title: 'Library Reports', on: 'loans', custom: 'libraryReports' },
     reservations: { title: 'Reservations', on: 'loans', filter: { status: 'Reserved' } },
@@ -89,5 +91,5 @@ export default {
     'medical-visits': { title: 'Medical Visits', on: 'medicalVisits' },
     'health-alerts': { title: 'Health Alerts', on: 'healthAlerts' },
   },
-  settings: { 'library-settings': { title: 'Library Settings', open: true, section: 'academic', about: 'Used when books are issued and returned.', fields: f('days|Days a book may be kept|number?; fine|Fine for each late day|number?; limit|Books at one time|number?; lost|Fine for a lost book|number?'), defaults: { days: 14, fine: 10, limit: 3, lost: 500 } } },
+  settings: { 'library-settings': { title: 'Library Settings', open: true, section: 'academic', about: 'Used when books are issued and returned.', fields: f('days|Days a book may be kept|number?; fine|Fine for each late day|number?; limit|Books at one time|number?; lost|Fine for a lost book|number?; renewals|Renewals allowed|number?'), defaults: { days: 14, fine: 10, limit: 3, lost: 500, renewals: 2 } } },
 };

@@ -7,7 +7,9 @@ import { settingsForms } from '../../modules/index.js';
 const setting = async (schoolId, key) => ({ ...settingsForms[key].defaults, ...((await mongoose.model('SchoolSetting').findOne({ schoolId, key }).lean())?.value ?? {}) });
 const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: process.env.SCHOOL_TIMEZONE || 'Asia/Karachi' });
 const start = (record, existing, status) => record.status === status && existing?.status !== status;
+const booksOut = async bookId => await models.loans.countDocuments({ bookId, status: 'Issued' }) + await models.teacherLoans.countDocuments({ bookId, status: 'Issued' });
 export default {
+  'renew-loan': { title: 'Library', resource: 'loans', level: 'edit', async run({ schoolId, body }) { const loan = mongoose.isObjectIdOrHexString(body.id) && await models.loans.findOne({ _id: body.id, schoolId }); if (!loan || loan.status !== 'Issued') fail('This book is not with the student.', 409); const rules = await setting(schoolId, 'library-settings'); if ((loan.renewed ?? 0) >= (rules.renewals ?? 2)) fail('This book was already renewed ' + loan.renewed + ' times.', 409); if (await models.loans.exists({ schoolId, bookId: loan.bookId, status: 'Reserved' })) { const book = await models.library.findById(loan.bookId); if (await booksOut(loan.bookId) >= book.copies) fail('Another student is waiting for this book.', 409); } const from = loan.due > today() ? loan.due : today(), due = new Date(Date.parse(from) + (rules.days || 14) * 864e5).toISOString().slice(0, 10); await models.loans.updateOne({ _id: loan._id, status: 'Issued' }, { $set: { due }, $inc: { renewed: 1 } }); return { due }; } },
   // Adds the monthly transport or hostel fee for everyone who uses it, once for each month.
   'campus-fees': { title: 'Campus fees', resource: 'fees', level: 'create', async run({ schoolId, body }) {
     const { kind, period, due } = body; if (!['transport', 'hostel'].includes(kind) || typeof period !== 'string' || !period.trim() || period.length > 40 || !/^\d{4}-\d{2}-\d{2}$/.test(due) || Number.isNaN(Date.parse(due))) fail('Enter the month and a due date.');
@@ -19,9 +21,10 @@ export default {
 };
 export const campusEffects = {
   before: {
+    async teacherLoans({ record, existing }) { if (record.due < record.date) fail('The due date must follow the issue date.'); if (start(record, existing, 'Issued')) { const book = await models.library.findById(record.bookId); if (await booksOut(record.bookId) >= book.copies) fail('All ' + book.copies + ' copies of this book are out.', 409); } if (start(record, existing, 'Returned') && !record.returned) return { returned: today() }; },
     async loans({ record, existing, schoolId }) {
       if (start(record, existing, 'Issued')) {
-        const book = await models.library.findById(record.bookId), rules = await setting(schoolId, 'library-settings'); const out = await models.loans.countDocuments({ bookId: record.bookId, status: 'Issued' }); if (out >= book.copies) fail('All ' + book.copies + ' copies of this book are out.', 409);
+        const book = await models.library.findById(record.bookId), rules = await setting(schoolId, 'library-settings'); const out = await booksOut(record.bookId); if (out >= book.copies) fail('All ' + book.copies + ' copies of this book are out.', 409);
         if (await models.loans.countDocuments({ studentId: record.studentId, status: 'Issued' }) >= rules.limit) fail('This student already has ' + rules.limit + ' books.', 409); if (await models.libraryMembers.exists({ schoolId, studentId: record.studentId, status: 'Blocked' })) fail('This library member is blocked.', 409);
       }
       if (record.due < record.date) fail('The due date must follow the issue date.');

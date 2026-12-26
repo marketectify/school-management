@@ -6,5 +6,6 @@ import campus from './campus.js';
 import communication from './communication.js';
 import reports from './reports.js';
 import languages from './languages.js';
+import documents from './documents.js';
 import sample from './sample.js';
-export const actions = { ...people, ...academic, ...hr, ...finance, ...campus, ...communication, ...reports, ...languages, ...sample };
+export const actions = { ...people, ...academic, ...hr, ...finance, ...campus, ...communication, ...reports, ...languages, ...documents, ...sample };
