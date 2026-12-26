@@ -11,7 +11,7 @@ import { frontendDirectory } from './frontend.js';
 import { catalog, roles } from '../catalog.js';
 import { connect, models, Session, User } from './db.js';
 import { announce, checkLimit, clientIp, guard, hookEvents, maintenance, publicRoutes, refreshLive, systemRoutes } from './system.js';
-import { siteRoutes } from './site.js';
+import { siteRoutes, verifyRoutes } from './site.js';
 import { runDue } from './actions/communication.js';
 import { settingsForms, privateFields } from '../modules/index.js';
 import { Attachment, platformRoutes, Setting, settingValue } from './platform.js';
@@ -281,6 +281,7 @@ app.delete('/api/records/:collection/:id', async (req, res) => {
 });
 
 app.use('/site', siteRoutes());
+app.use('/verify', verifyRoutes());
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
 const dist = frontendDirectory;
 if (existsSync(dist)) {
