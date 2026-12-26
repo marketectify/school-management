@@ -208,6 +208,7 @@ export function Modal({ title, children, close, wide = false }) {
   );
 }
 export function Menu({ label, icon, children }) {
+  const t = useWords();
   const [open, setOpen] = useState(false),
     [point, setPoint] = useState({}),
     trigger = useRef(),
@@ -254,7 +255,7 @@ export function Menu({ label, icon, children }) {
         }}
       >
         <Icon name={icon} />
-        {label}
+        {t(label)}
         {label && <Icon name="chevron" />}
       </button>
       {open &&
