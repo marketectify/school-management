@@ -43,6 +43,18 @@ export default {
     return { saved: rows.length - missing.length };
   } },
   // Puts a cover teacher on one lesson, or cancels it for the day.
+  // Two lessons exchange their day, time and room.
+  'swap-periods': { title: 'Timetable', resource: 'timetable', level: 'edit', async run({ schoolId, body }) {
+    const [a, b] = await Promise.all([body.first, body.second].map(id => isId(id) ? models.timetable.findOne({ _id: id, schoolId }).lean() : null)); if (!a || !b || String(a._id) === String(b._id)) fail('Choose two different periods.');
+    for (const [row, slot] of [[a, b], [b, a]]) { const busy = await models.timetable.findOne({ schoolId, _id: { $nin: [a._id, b._id] }, day: slot.day, start: { $lt: slot.end }, end: { $gt: slot.start }, $or: [{ teacherId: row.teacherId }, { classId: row.classId }] }).lean(); if (busy) fail(String(busy.teacherId) === String(row.teacherId) ? 'The teacher of ' + row.name + ' already has a class on ' + slot.day + ' at ' + slot.start + '.' : 'The class already has a lesson on ' + slot.day + ' at ' + slot.start + '.', 409); }
+    const place = ({ day, start, end, room }) => ({ day, start, end, room }); await models.timetable.bulkWrite([{ updateOne: { filter: { _id: a._id }, update: { $set: place(b) } } }, { updateOne: { filter: { _id: b._id }, update: { $set: place(a) } } }]);
+  } },
+  'lesson-attendance': { title: 'Lesson attendance', resource: 'periodAttendance', level: 'create', async run({ schoolId, body, user }) {
+    const period = isId(body.periodId) && await models.timetable.findOne({ _id: body.periodId, schoolId }); if (!period) fail('Choose a lesson.', 404); if (typeof body.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || Number.isNaN(Date.parse(body.date)) || body.date > today()) fail('Choose today or an earlier date.');
+    if (user.role === 'teacher') { const me = await models.teachers.findOne({ schoolId, email: user.email }); const covering = me && await models.substitutions.exists({ periodId: period._id, date: body.date, teacherId: me._id }); if (!me || (!me._id.equals(period.teacherId) && !covering)) fail('This lesson belongs to another teacher.', 403); }
+    const rows = rowsOf(body); await classStudents(rows, period.classId, schoolId); const save = rows.map(row => ['Present', 'Absent', 'Late'].includes(row.status) ? { periodId: period._id, studentId: row.studentId, date: body.date, status: row.status, notes: shortText(row.notes, 400) } : fail('Mark every student.'));
+    await upsert(models.periodAttendance, save, row => ({ periodId: row.periodId, studentId: row.studentId, date: row.date }), schoolId); return { saved: save.length };
+  } },
   cover: { title: 'Substitution', resource: 'substitutions', level: 'create', async run({ schoolId, body }) {
     const { periodId, date, teacherId, type = 'Substitute', reason = '' } = body;
     const period = isId(periodId) && await models.timetable.findOne({ _id: periodId, schoolId }); if (!period) fail('Period not found.', 404);
@@ -53,8 +65,14 @@ export default {
       if (await models.timetable.exists({ schoolId, teacherId, day: period.day, start: { $lt: period.end }, end: { $gt: period.start } })) fail('That teacher already has a class at this time.', 409);
       const others = await models.substitutions.find({ schoolId, date, teacherId, type: 'Substitute', periodId: { $ne: period._id } });
       if (others.length && await models.timetable.exists({ _id: { $in: others.map(row => row.periodId) }, start: { $lt: period.end }, end: { $gt: period.start } })) fail('That teacher is already covering another class at this time.', 409);
-    } else if (type !== 'Cancelled') fail('Choose cover or cancel.');
-    await models.substitutions.updateOne({ periodId: period._id, date }, { $set: { schoolId, type, reason: shortText(reason), status: 'Planned', ...(type === 'Substitute' ? { teacherId } : {}) }, ...(type === 'Cancelled' ? { $unset: { teacherId: 1 } } : {}) }, { upsert: true });
+    } else if (type === 'Moved') {
+      const { toDate, start, end } = body, clock = /^([01]\d|2[0-3]):[0-5]\d$/; if (typeof toDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(toDate) || Number.isNaN(Date.parse(toDate)) || !clock.test(start ?? '') || !clock.test(end ?? '') || end <= start) fail('Enter the new date and time.');
+      const day = new Date(toDate).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }), same = { start: { $lt: end }, end: { $gt: start } }; const gone = (await models.substitutions.find({ schoolId, date: toDate, type: { $in: ['Moved', 'Cancelled'] } })).map(row => row.periodId);
+      if (await models.timetable.exists({ schoolId, day, ...same, _id: { $nin: [...gone, ...(toDate === date ? [period._id] : [])] }, $or: [{ teacherId: period.teacherId }, { classId: period.classId }] })) fail('The class or the teacher is busy at that time.', 409);
+      const moved = await models.substitutions.find({ schoolId, type: 'Moved', toDate, periodId: { $ne: period._id }, ...same }); if (moved.length && await models.timetable.exists({ _id: { $in: moved.map(row => row.periodId) }, $or: [{ teacherId: period.teacherId }, { classId: period.classId }] })) fail('Another lesson was already moved to that time.', 409);
+      await models.substitutions.updateOne({ periodId: period._id, date }, { $set: { schoolId, type, reason: shortText(reason), status: 'Planned', toDate, start, end, room: shortText(body.room, 60) }, $unset: { teacherId: 1 } }, { upsert: true }); return;
+    } else if (type !== 'Cancelled') fail('Choose cover, move or cancel.');
+    await models.substitutions.updateOne({ periodId: period._id, date }, { $set: { schoolId, type, reason: shortText(reason), status: 'Planned', ...(type === 'Substitute' ? { teacherId } : {}) }, ...(type === 'Cancelled' ? { $unset: { teacherId: 1, toDate: 1, start: 1, end: 1 } } : {}) }, { upsert: true });
   } },
   'grade-defaults': { title: 'Grade setup', resource: 'gradeScales', level: 'create', async run({ schoolId }) {
     if (await models.gradeScales.exists({ schoolId })) fail('Grades are already set up.', 409);

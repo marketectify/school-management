@@ -16,7 +16,7 @@ export default {
     customFields: col('Custom fields', S, 'name|Field name; module|Page; type|Type|Text,Number,Date,Choice; choices|Choices (with commas)|text?; status|Status|Active,Inactive', { noSample: true, flow: onOff }),
   },
   screens: {
-    events: { title: 'Events', on: 'schoolEvents', cards: true, icon: 'calendarPlus' },
+    events: { title: 'Events', on: 'schoolEvents', custom: 'events', cards: true, icon: 'calendarPlus' },
     'tenant-settings': { title: 'Tenant Settings', custom: 'tenants', adminOnly: true },
     'subscription-plans': { title: 'Subscription Plans', on: 'subscriptionPlans', cards: true, icon: 'layers', adminOnly: true },
     'plan-features': { title: 'Plan Features', on: 'planFeatures', adminOnly: true },

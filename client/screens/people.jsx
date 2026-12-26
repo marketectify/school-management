@@ -38,19 +38,20 @@ export function Promotion({ user }) {
 }
 
 export function AttendanceHistory({ view }) {
-  const store = useRecords(['attendance', 'students', 'classes']);
-  const settings = useSettings();
+  const store = useRecords(['attendance', 'students', 'classes', 'periodAttendance', 'timetable', 'subjects', 'teachers']);
+  const settings = useSettings(); const [lessons, setLessons] = useState(false);
   const [classId, setClass] = useState('');
   const [studentId, setStudent] = useState(view?.target?.id ?? '');
   const [month, setMonth] = useState('');
   const students = store.list('students').filter(row => !classId || row.classId === classId);
   const names = new Map(store.list('students').map(row => [row._id, row]));
-  const rows = store.list('attendance').filter(row => (!studentId || row.studentId === studentId) && (!classId || names.get(row.studentId)?.classId === classId) && (!month || row.date.startsWith(month))).sort((a, b) => b.date.localeCompare(a.date));
+  const rows = store.list(lessons ? 'periodAttendance' : 'attendance').filter(row => (!studentId || row.studentId === studentId) && (!classId || names.get(row.studentId)?.classId === classId) && (!month || row.date.startsWith(month))).sort((a, b) => b.date.localeCompare(a.date));
   const count = status => rows.filter(row => row.status === status).length;
-  const columns = [['Date', row => showDay(row.date, settings)], ['Student', row => names.get(row.studentId)?.name ?? 'Removed'], ['Class', row => nameOf(store.find('classes', names.get(row.studentId)?.classId))], ['Status', row => <Pill>{row.status}</Pill>, row => row.status], ['Note', row => row.notes || '—']];
+  const columns = [['Date', row => showDay(row.date, settings)], ['Student', row => names.get(row.studentId)?.name ?? 'Removed'], ['Class', row => nameOf(store.find('classes', names.get(row.studentId)?.classId))], ...(lessons ? [['Subject', row => nameOf(store.find('subjects', store.find('timetable', row.periodId)?.subjectId)) || '—'], ['Time', row => { const period = store.find('timetable', row.periodId); return period ? period.start + ' – ' + period.end : '—'; }]] : []), ['Status', row => <Pill>{row.status}</Pill>, row => row.status], ['Note', row => row.notes || '—']];
   const months = [...groupBy(rows, row => row.date.slice(0, 7))].slice(0, 12);
   return <><Heading title="Student Attendance History" group="People & Admission"><Btn icon="fileCsv" disabled={!rows.length} onClick={() => toCsv('attendance-history', columns, rows)}>Export</Btn><Btn icon="print" onClick={() => window.print()}>Print / PDF</Btn></Heading>
     <Tiles items={[['Attendance', rows.length ? percent(rows.length - count('Absent') - count('On leave'), rows.length) + '%' : '—', 'check'], ['Present', count('Present'), 'circleCheck'], ['Absent', count('Absent'), 'circleX', '', 'red'], ['Late', count('Late'), 'time', '', 'gold'], ['On leave', count('On leave'), 'calendar']]} />
+    <div className="sx-tabs"><Btn aria-pressed={!lessons} onClick={() => setLessons(false)}>By day</Btn><Btn aria-pressed={lessons} onClick={() => setLessons(true)}>By subject and time</Btn></div>
     <section className="am-directory"><div className="am-tool-row sx-tools"><select aria-label="Class" value={classId} onChange={event => { setClass(event.target.value); setStudent(''); }}><option value="">All classes</option>{store.list('classes').map(row => <option key={row._id} value={row._id}>{nameOf(row)}</option>)}</select>
       <select aria-label="Student" value={studentId} onChange={event => setStudent(event.target.value)}><option value="">All students</option>{students.map(row => <option key={row._id} value={row._id}>{row.name} ({row.admission})</option>)}</select><input type="month" aria-label="Month" value={month} onChange={event => setMonth(event.target.value)} /></div>
       <Table rows={rows.slice(0, 400)} columns={columns} empty="No attendance for this choice." />{rows.length > 400 && <p className="muted sx-pad">Showing the latest 400 of {rows.length}. Narrow the choice or export to see all.</p>}</section>

@@ -14,6 +14,7 @@ export const before = {
   academicYears({ record }) { if (record.end <= record.start) fail('The end date must follow the start date.'); },
   bannedIps({ record, req, existing }) { if (existing) fail('Remove this address and add the new one.', 409); if (!net.isIP(record.name)) fail('Enter a valid IP address.'); if (record.name === clientIp(req)) fail('This is your own address. Banning it would lock you out.', 409); },
   webhooks({ record }) { if (!/^https:\/\//i.test(record.url)) fail('Use an https address.'); },
+  async eventEntries({ record, existing }) { if (record.status === 'Cancelled') return; const event = await models.schoolEvents.findById(record.eventId); if (!event || ['Cancelled', 'Completed'].includes(event.status) || (!existing && event.register !== 'Open')) fail('Registration for this event is closed.', 409); if (event.seats && existing?.status !== 'Registered' && existing?.status !== 'Attended' && await models.eventEntries.countDocuments({ eventId: event._id, status: { $ne: 'Cancelled' } }) >= event.seats) fail('All ' + event.seats + ' seats are taken.', 409); },
   taxRates({ record }) { if (record.percent > 100) fail('A rate cannot be more than 100.'); },
   feeRules({ record }) { if (record.kind === 'Percent of fee' && record.amount > 100) fail('A percent cannot be more than 100.'); },
   ...financeEffects.before,

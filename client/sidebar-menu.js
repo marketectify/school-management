@@ -22,7 +22,7 @@ export const sections = [
   ["HRM", [
     ["HR & Payroll",[["Employee Payroll","s/payroll"],["Salary Structure","s/salary-structure"],["Payslips","s/payslips"],["Leave Policies","s/leave-policies"],["Attendance Rules","s/attendance-rules"]],"briefcase"],
     ["Holidays","s/holidays","calendar"],
-    ["Attendance",[["Student Attendance","s/student-attendance"],["Teacher Attendance","s/teacher-attendance"],["My Attendance & Leave","s/my-work"],["Staff Attendance","s/staff-attendance"],["Biometric / RFID","s/biometric"],["Leave List","s/leave-list"]],"clipboard"]
+    ["Attendance",[["Student Attendance","s/student-attendance"],["Lesson Attendance","s/period-attendance"],["Teacher Attendance","s/teacher-attendance"],["My Attendance & Leave","s/my-work"],["Staff Attendance","s/staff-attendance"],["Biometric / RFID","s/biometric"],["Leave List","s/leave-list"]],"clipboard"]
   ]],
   ["Finance & Accounts", [
     ["Fees",[["Fee Structure","s/fee-structure"],["Fees Assign","s/fees-assign"],["Fee Collection","s/fee-collection"],["Fees & Payments","s/my-fees"],["Fees Type (Fee Categories)","s/fee-categories"],["Fee Groups","s/fee-groups"],["Fine Management","s/fines"],["Scholarships","s/scholarships"],["Due Reports","s/due-reports"],["Receipts","s/receipts"]],"wallet"],
@@ -53,7 +53,7 @@ export const sections = [
     ["Certificates",[["Generate Certificates","s/generate-certificates"],["Student ID Cards","s/id-cards"],["Bonafide Certificate","s/bonafide"],["Transfer Certificate","s/transfer-certificate"],["ID Card Templates","s/card-templates"]],"certificate"]
   ]],
   ["Administration", [
-    ["Events",[["Events","s/events"],["Activities","activity"]],"calendarPlus"],
+    ["Events",[["Events","s/events"],["Registrations","s/event-registrations"],["Activities","activity"]],"calendarPlus"],
     ["Multi School",[["Tenant Settings","s/tenant-settings"],["Subscription Plans","s/subscription-plans"],["Plan Features","s/plan-features"],["Usage Limits","s/usage-limits"],["Branch Management","s/branches"],["Franchise Setup","s/franchises"],["Central Dashboard","s/central"]],"school"],
     ["Mobile App",[["App Settings","set/app"],["Website","set/website"],["API Keys","s/api-keys"],["Push Configurations","set/push"]],"phoneDevice"]
   ]],

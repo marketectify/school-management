@@ -88,6 +88,8 @@ const customs = {
   biometric: from(hr, 'Biometric'),
   leaveList: from(hr, 'LeaveList'),
   myWork: from(hr, 'MyWork'),
+  events: React.lazy(() => import('./lessons.jsx').then(m => ({ default: m.Events }))),
+  periodAttendance: React.lazy(() => import('./lessons.jsx').then(m => ({ default: m.PeriodAttendance }))),
   sections: from(academic, 'Sections'),
   daySchedule: from(academic, 'DaySchedule'),
   calendar: from(academic, 'MonthCalendar'),
