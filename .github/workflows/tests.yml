@@ -21,6 +21,7 @@ jobs:
       SEED_ADMIN_EMAIL: owner@example.com
       SEED_ADMIN_PASSWORD: test-only-password-1
       BACKUP_DIR: /tmp/school-backups
+      SHOW: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
