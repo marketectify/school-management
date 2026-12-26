@@ -12,12 +12,10 @@ export async function sendMail(list, subject, text) {
   const port = Number(process.env.SMTP_PORT || 587), transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465, requireTLS: port !== 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });
   const done = []; try { for (const row of list) try { await transport.sendMail({ from: process.env.MAIL_FROM, to: row.phone, subject, text: text(row) }); done.push({ ...row, status: 'Sent' }); } catch (error) { done.push({ ...row, status: 'Failed', notes: String(error.code || error.name) }); } } finally { transport.close(); } return done;
 }
-// Accounts belong to the primary campus, so other schools reach people by phone or email only.
 export async function accountsFor({ audience, classId, schoolId, studentIds }) {
-  if (schoolId) return [];
   if (studentIds) return User.find({ role: { $in: ['parent', 'student'] }, studentIds: { $in: studentIds }, status: { $in: ['Active', null] } }).select('name email role studentIds');
   const roles = { Everyone: ['admin', 'teacher', 'parent', 'student'], Parents: ['parent'], Students: ['student'], Teachers: ['teacher'], Staff: ['admin'] }[audience] ?? fail('Choose who to tell.');
-  const inClass = classId ? { studentIds: { $in: await models.students.distinct('_id', { schoolId, classId }) } } : {}; return User.find({ role: { $in: roles }, status: { $in: ['Active', null] }, ...inClass }).select('name email role studentIds');
+  const inClass = classId ? { studentIds: { $in: await models.students.distinct('_id', { schoolId, classId }) } } : {}; return User.find({ $or: [{ role: { $in: roles.filter(role => role !== 'admin') }, schoolId: schoolId ?? null }, ...(roles.includes('admin') ? [{ role: 'admin' }] : [])], status: { $in: ['Active', null] }, ...inClass }).select('name email role studentIds');
 }
 // People in the school's own records, whether or not they have an account.
 export async function contactsFor({ audience, classId, schoolId, email }) {

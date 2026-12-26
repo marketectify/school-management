@@ -1,3 +1,4 @@
+import { School } from './workspace.js';
 import express from "express";
 import mongoose from "mongoose";
 import { randomBytes } from "node:crypto";
@@ -74,6 +75,7 @@ export function administrationRoutes({
       studentIds = [],
       password,
       avatar = "",
+      schoolId = null,
     } = body || {};
     if(typeof username!=='string'||(username&&!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username.trim().toLowerCase()))) fail('Use a username of 3–30 letters, numbers, dots, underscores or hyphens.');
     if (
@@ -114,6 +116,10 @@ export function administrationRoutes({
         ids.length
     )
       fail("Select the student records appropriate for this role.");
+    const branches = ids.length ? await models.students.distinct("schoolId", { _id: { $in: ids } }) : [];
+    if (branches.length > 1) fail("All children on one account must be in the same branch.");
+    const staffBranch = profile.baseRole === "teacher" && schoolId ? schoolId : null;
+    if (staffBranch && (!validId(staffBranch) || !(await School.exists({ _id: staffBranch })))) fail("Choose a valid branch.");
     if (
       (creating || password) &&
       (typeof password !== "string" ||
@@ -140,6 +146,7 @@ export function administrationRoutes({
       status,
       avatar,
       studentIds: ids,
+      schoolId: ids.length ? branches[0] ?? null : staffBranch,
       ...(password ? { passwordHash: await hashPassword(password) } : {}),
     };
   }
