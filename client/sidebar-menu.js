@@ -6,10 +6,10 @@ export const sections = [
   ]],
   ["People & Admission", [
     ["Students",[["Students","students"],["Student Profile","students"],["Admissions","s/admissions"],["Student Promotion","s/student-promotion"],["Alumni","s/alumni"],["Student Attendance History","s/attendance-history"],["Student Documents","s/student-documents"],["Discipline Records","s/discipline-records"],["Teacher Remarks","s/remarks"]],"cap"],
-    ["Teachers",[["Teachers","teachers"],["Add Teacher","teachers+"],["Teacher Profile","teachers"],["Routine","s/teacher-routine"]],"group"],
+    ["Teachers",[["Teachers","teachers"],["Add Teacher","teachers+"],["Teacher Profile","teachers"],["Routine","s/teacher-routine"],["Documents","s/staff-documents"]],"group"],
     ["Parents","accounts~parent","group"],
     ["Guardians","guardians","guardian"],
-    ["Staff",[["Staff List","staff"],["Departments","departments"],["Designation","designations"]],"briefcase"],
+    ["Staff",[["Staff List","staff"],["Departments","departments"],["Designation","designations"],["Documents","s/staff-documents"]],"briefcase"],
     ["Users",[["Users","accounts"],["Roles & Permissions","roles"],["Delete Account Request","deletion-requests"]],"userMinus"]
   ]],
   ["Academic", [
@@ -58,7 +58,7 @@ export const sections = [
     ["Mobile App",[["App Settings","set/app"],["Website","set/website"],["API Keys","s/api-keys"],["Push Configurations","set/push"]],"phoneDevice"]
   ]],
   ["Settings", [
-    ["General",[["School Profile","set/school-profile"],["Academic Year","s/academic-year"],["Preferences","s/preferences"]],"settings"],
+    ["General",[["School Profile","set/school-profile"],["School Documents","s/school-documents"],["Academic Year","s/academic-year"],["Preferences","s/preferences"]],"settings"],
     ["Account & Security",[["Profile","profile"],["Security","s/security"],["Security Policy","set/security"],["OTP","s/otp"],["Social Authentication","s/social-authentication"],["Session Management","s/sessions"],["Login Activity","s/login-activity"],["Activity Logs","s/activity-logs"]],"lock"],
     ["Academic",[["School Settings","set/school-settings"],["Class Settings","set/class-settings"],["Subject Settings","set/subject-settings"],["Grading Rules","s/grade-setup"],["Academic Settings","set/academic-settings"],["Religion","s/religions"],["Section Settings","set/section-settings"],["Library Settings","set/library-settings"],["Timetable Settings","set/timetable-settings"],["Exam Settings","set/exam-settings"]],"cap"],
     ["Financial Settings",[["Payment Settings","set/payment-settings"],["Payment Gateways","s/payment-gateways"],["Tax Rates","s/tax-rates"],["Invoice Settings","set/invoice-settings"],["Fee Rules","s/fee-rules"],["Discount Rules","s/discount-rules"]],"wallet"],

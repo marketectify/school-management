@@ -2,7 +2,7 @@ name: Every button
 # Presses every button on every page of a made-up school. The live site is never touched.
 on:
   push:
-    branches: ['build/*']
+    branches: ['buttons/*']
 permissions:
   contents: read
 concurrency:

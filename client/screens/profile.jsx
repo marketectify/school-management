@@ -6,11 +6,11 @@ import { documents } from './documents.jsx';
 
 const tabs = {
   students: ['attendance', 'results', 'fees', 'submissions', 'studentDocuments', 'discipline', 'remarks', 'loans', 'studentTransport', 'roomAllocations', 'leaves', 'sickRoom', 'medicalVisits', 'awards', 'certificates', 'promotions'],
-  teachers: ['timetable', 'teacherAttendance', 'staffLeaves', 'payroll', 'lessonPlans', 'remarks', 'performanceReviews'],
-  staff: ['staffAttendance', 'staffLeaves', 'payroll', 'assetAllocations'],
+  teachers: ['timetable', 'teacherAttendance', 'staffLeaves', 'payroll', 'lessonPlans', 'staffDocuments', 'remarks', 'performanceReviews'],
+  staff: ['staffAttendance', 'staffLeaves', 'payroll', 'staffDocuments', 'assetAllocations'],
 };
 const links = { students: 'studentId', teachers: 'teacherId', staff: 'staffId' };
-const labels = { results: 'Exams', loans: 'Library', studentTransport: 'Transport', roomAllocations: 'Hostel', studentDocuments: 'Documents', sickRoom: 'Sick room', submissions: 'Homework', timetable: 'Routine', payroll: 'Payslips' };
+const labels = { results: 'Exams', loans: 'Library', studentTransport: 'Transport', roomAllocations: 'Hostel', studentDocuments: 'Documents', staffDocuments: 'Documents', sickRoom: 'Sick room', submissions: 'Homework', timetable: 'Routine', payroll: 'Payslips' };
 
 export default function PersonProfile({ kind = 'students', id, user, back, edit, print }) {
   const link = links[kind];

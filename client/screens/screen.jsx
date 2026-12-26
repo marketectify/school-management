@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { catalog } from '../../catalog.js';
-import { screens } from '../../modules/index.js';
+import { importable, screens } from '../../modules/index.js';
 import { allowed } from '../../administration.js';
 import { Menu, Pager, Search, Empty } from '../admin-ui.jsx';
 import { Ask, Btn, canWrite, FieldForm, Heading, Icon, IconBtn, isMoney, Modal, nameOf, openAttachment, Pill, showDay, showMoney, sum, Tiles, toCsv, useNotice, useRecords, useSettings } from './kit.jsx';
 import { documents } from './documents.jsx';
 import { rowActions } from './row-actions.jsx';
+import { ImportDialog } from './import.jsx';
+import { hasPhone, MessagePeople } from './message-people.jsx';
 import './screens.css';
 
 const from = (load, name) => React.lazy(() => load().then(module => ({ default: module[name] })));
@@ -107,7 +109,7 @@ export const screenFor = key => screens[key.slice(2)];
 export const moduleFor = key => key.startsWith('s/') ? screenFor(key)?.on : key;
 
 export function ScreenPage({ view, ...props }) {
-  const screen = view.key.startsWith('s/') ? screenFor(view.key) : { title: view.target?.label ?? catalog[view.key].label, on: view.key, ...(['teachers', 'staff'].includes(view.key) ? { actions: ['profile'] } : {}) };
+  const screen = view.key.startsWith('s/') ? screenFor(view.key) : { title: view.target?.label ?? catalog[view.key].label, on: view.key, ...(['teachers', 'staff'].includes(view.key) ? { actions: view.key === 'teachers' ? ['profile', 'makeLogin'] : ['profile'] } : {}) };
   if (!screen) return <Empty error="This page is not available." />;
   const Custom = screen.custom && customs[screen.custom];
   return <div className="am-root sx-root">{Custom ? <Custom screen={screen} view={view} {...props} {...screen.props} /> : <RecordScreen screen={screen} view={view} {...props} />}</div>;
@@ -137,6 +139,8 @@ export function RecordScreen({ screen, view, user, go, embedded }) {
   const [removing, setRemoving] = useState(null);
   const [asking, setAsking] = useState(null);
   const [printing, setPrinting] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [writing, setWriting] = useState(null);
   const may = { create: canWrite(user, key) && !screen.readOnly, edit: canWrite(user, key, 'edit'), remove: canWrite(user, key, 'delete') };
   const dateField = definition.fields.find(field => field.type === 'date');
   const ref = (field, row) => (store.data[field.options[0]] ?? []).find(item => item._id === row[field.key]);
@@ -218,6 +222,7 @@ export function RecordScreen({ screen, view, user, go, embedded }) {
   return <>{!embedded && <Heading title={screen.title} group={definition.group}>
       <Menu label="Export" icon="download"><button type="button" disabled={!rows.length} onClick={csv}><Icon name="fileCsv" /> Excel / CSV</button><button type="button" disabled={!rows.length} onClick={() => setPrinting({ type: 'list', record: { rows, columns: columns.map(field => [field.label, row => text(row, field)]), title: screen.title } })}><Icon name="print" /> Print / PDF</button></Menu>
       <IconBtn icon="refresh" label="Refresh" onClick={store.reload} />
+      {may.create && user.role === 'admin' && importable.includes(key) && <Btn icon="upload" onClick={() => setImporting(true)}>Import</Btn>}
       {may.create && <Btn primary icon="plusSmall" onClick={() => setEditing({ ...(settingDefaults[key]?.(settings) ?? {}), ...(screen.defaults ?? {}) })}>{screen.add ?? 'Add new'}</Btn>}</Heading>}
     {screen.note && <p className="sx-hint"><Icon name="help" /> {screen.note}</p>}{notice}
     {!embedded && <Tiles items={tiles} />}
@@ -231,7 +236,7 @@ export function RecordScreen({ screen, view, user, go, embedded }) {
         <IconBtn icon={cards ? 'list' : 'grid'} label={cards ? 'Show as table' : 'Show as cards'} onClick={() => setCards(!cards)} /></div>
       {chosen.length > 0 && <div className="sx-bulk"><strong>{chosen.length} selected</strong>{may.edit && definition.flow && [...new Set(chosen.map(id => base.find(row => row._id === id)?.status))].length === 1 && (definition.flow[base.find(row => row._id === chosen[0])?.status] ?? []).filter(next => !(screen.skipFlow ?? []).includes(next)).map(next =>
         <Btn key={next} onClick={async () => { let failed; for (const id of chosen) try { await api('records/' + key + '/' + id, 'PATCH', { status: next }); } catch (error) { failed = error; } setChosen([]); store.reload(); failed ? warn(failed) : say('Selected records updated.'); }}>{label(next)}</Btn>)}
-        {may.remove && <Btn icon="trash" className="danger" onClick={() => setRemoving(base.filter(row => chosen.includes(row._id)))}>Delete</Btn>}<Btn onClick={() => setChosen([])}>Clear</Btn></div>}
+        {user.role === 'admin' && hasPhone(key) && <Btn icon="chat" onClick={() => setWriting(base.filter(row => chosen.includes(row._id)))}>Message</Btn>}{may.remove && <Btn icon="trash" className="danger" onClick={() => setRemoving(base.filter(row => chosen.includes(row._id)))}>Delete</Btn>}<Btn onClick={() => setChosen([])}>Clear</Btn></div>}
       {store.loading && !base.length || store.error ? <Empty loading={store.loading} error={store.error} /> : !shown.length ? <Empty />
         : cards ? <div className="sx-cards">{shown.map(row => <article key={row._id}><header><div>{row.photo ? <img src={row.photo} alt="" /> : <span className="am-stat-icon am-blue"><Icon name={screen.icon ?? 'file'} /></span>}<strong>{nameOf(row) || text(row, columns[0])}</strong></div>{row.status && <Pill>{row.status}</Pill>}</header>
           <dl>{columns.filter(field => !['name', 'section', 'status'].includes(field.key)).slice(0, 5).map(field => <div key={field.key}><dt>{field.label}</dt><dd>{cell(row, field)}</dd></div>)}</dl>{buttons(row)}</article>)}</div>
@@ -244,6 +249,8 @@ export function RecordScreen({ screen, view, user, go, embedded }) {
       custom={store.list('customFields').filter(field => field.module === definition.label && field.status !== 'Inactive')} close={() => setEditing(null)} submit={body => save({ ...(editing._id ? Object.fromEntries((screen.hide ?? []).filter(name => editing[name]).map(name => [name, editing[name]])) : {}), ...(!editing._id ? Object.fromEntries(Object.entries(screen.filter ?? {}).filter(([, value]) => !Array.isArray(value))) : {}), ...body })} /></Modal>}
     {selected && !editing && !printing && !asking && !removing && <Modal wide title={nameOf(selected) || screen.title} close={() => setOpen('')}><div className="sx-detail">{selected.photo && <img src={selected.photo} alt="" />}<dl>{definition.fields.filter(field => field.type !== 'image').map(field => <div key={field.key} className={field.type === 'textarea' ? 'am-span' : ''}><dt>{field.label}</dt><dd>{field.type === 'textarea' ? text(selected, field) || '—' : cell(selected, field)}</dd></div>)}
       {Object.entries(selected.custom ?? {}).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}<div><dt>Added</dt><dd>{showDay(selected.createdAt, settings)}</dd></div></dl></div><div className="am-dialog-actions">{buttons(selected)}{may.edit && <Btn icon="edit" primary onClick={() => setEditing(selected)}>Edit</Btn>}</div></Modal>}
+    {importing && <ImportDialog collection={key} close={() => setImporting(false)} done={text => { say(text); store.reload(); }} />}
+    {writing && <MessagePeople collection={key} people={writing} close={() => setWriting(null)} say={say} />}
     {removing && <Modal title="Delete" close={() => setRemoving(null)}><p className="sx-ask">Delete {removing.length === 1 ? '“' + (nameOf(removing[0]) || 'this record') + '”' : removing.length + ' records'}? This cannot be undone.</p><div className="am-dialog-actions"><Btn onClick={() => setRemoving(null)}>Cancel</Btn><Btn className="sx-danger" onClick={() => removeAll(removing)}>Yes, delete</Btn></div></Modal>}
     {asking && <Ask title={asking.action.label} text={asking.action.text} fields={typeof asking.action.ask === 'function' ? asking.action.ask(asking.row, context) : asking.action.ask} refs={store.data} values={asking.action.values?.(asking.row, context)} button={asking.action.label} close={() => setAsking(null)} run={async body => { const result = await asking.action.run(asking.row, body, context); if (result !== false) store.reload(); }} />}
     {Doc && <Doc record={printing.record} definition={definition} store={store} settings={settings} text={text} title={documents[printing.type].title} close={() => setPrinting(null)} />}

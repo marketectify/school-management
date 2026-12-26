@@ -31,6 +31,8 @@ import { LockScreen, SiteShell, Words } from './screens/shell.jsx';
 import { applyPreferences, readPreferences } from './screens/preferences.js';
 import { setDialCode } from './screens/hr.jsx';
 applyPreferences();
+const ImportDialog = React.lazy(() => import('./screens/import.jsx').then(module => ({ default: module.ImportDialog })));
+const MessagePeople = React.lazy(() => import('./screens/message-people.jsx').then(module => ({ default: module.MessagePeople })));
 const ScreenPage = React.lazy(() => import('./screens/screen.jsx').then(module => ({ default: module.ScreenPage })));
 const SettingsPage = React.lazy(() => import('./screens/settings.jsx'));
 const PersonProfile = React.lazy(() => import('./screens/profile.jsx'));
@@ -100,6 +102,8 @@ function Records({ module, user, initialAdd, year, target }) {
   const [references, setReferences] = useState({});
   const [actionError, setActionError] = useState('');
   const [deleting, setDeleting] = useState('');
+  const [tool, setTool] = useState('');
+  const [done, setDone] = useState('');
   const writable = definition.personal || user.role === 'admin' || (user.role === 'teacher' && definition.teacherWrite);
   const statuses = definition.fields.find(field => field.key === 'status')?.options;
   useEffect(() => {
@@ -156,6 +160,7 @@ function Records({ module, user, initialAdd, year, target }) {
   return <>
     <div className="title"><div><p className="breadcrumbs">Dashboard / {definition.group}</p><h1>{target?.label ?? definition.label}</h1></div>
       <div className="actions"><button disabled={!rows.length} onClick={() => exportRows(definition, rows, display)}>Export CSV</button>
+      {module === 'students' && user.role === 'admin' && <><button disabled={!rows.length} onClick={() => setTool('message')}>Message ({rows.length})</button><button onClick={() => setTool('import')}>Import</button></>}
       {writable && <button className="primary" onClick={() => setEditing(target?.defaults ?? (module === "students" && year ? { year } : {}))}>{module === 'students' ? 'Add Student' : module === 'calendar' ? 'Create Event' : 'Add record'}</button>}</div></div>
     {module === 'students' && <div className="student-metrics">
       {[['Total students', data?.length ?? 0], ...['Active', 'Inactive', 'Graduated'].map(label => [label, (data ?? []).filter(row => row.status === label).length])]
@@ -195,6 +200,8 @@ function Records({ module, user, initialAdd, year, target }) {
           <tr key={row._id}>{definition.fields.map(field => <td key={field.key}>{display(row, field)}</td>)}
           {(writable || module === 'students') && <td>{module === 'students' && <button onClick={() => setProfile(row._id)}>View profile</button>}{controls(row)}</td>}</tr>)}</tbody></table></div>}
     </>}
+    {done && <p className="panel" role="status">{done}</p>}
+    {tool && <React.Suspense fallback={null}>{tool === 'import' ? <ImportDialog collection={module} close={() => setTool('')} done={text => { setDone(text); reload(); }} /> : <MessagePeople collection={module} people={rows} close={() => setTool('')} say={setDone} />}</React.Suspense>}
     {editor}
   </>;
 }
