@@ -1,0 +1,32 @@
+name: Every button
+# Presses every button on every page of a made-up school. The live site is never touched.
+on:
+  push:
+    branches: ['build/*']
+permissions:
+  contents: read
+concurrency:
+  group: buttons-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  press:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        who: ['admin 0 8', 'admin 1 8', 'admin 2 8', 'admin 3 8', 'admin 4 8', 'admin 5 8', 'admin 6 8', 'admin 7 8', 'teacher 0 1', 'student 0 1', 'parent 0 1']
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+    env:
+      SEED_ADMIN_EMAIL: owner@example.com
+      SEED_ADMIN_PASSWORD: test-only-password-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && npm install --no-save --prefix tests playwright-core@1
+      - run: npm run build --if-present
+      - run: node tests/buttons.mjs ${{ matrix.who }}
