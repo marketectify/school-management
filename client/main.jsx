@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { catalog } from '../catalog.js';
 import './style.css';
 import './upgrade.css';
+import SafePage from './safe-page.jsx';
 import Dashboard from './dashboard.jsx';
 import TopBar from './topbar.jsx';
 import { SidebarMenu, ModuleInfo } from './sidebar.jsx';
@@ -380,4 +381,4 @@ function App() {
   </>;
 }
 
-createRoot(document.getElementById('root')).render(<><App /><SiteShell /></>);
+createRoot(document.getElementById('root')).render(<SafePage><App /><SiteShell /></SafePage>);
