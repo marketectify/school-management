@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons.jsx';
+import { api } from './api.js';
 export { Icon };
 
 export function IconButton({ icon, label, children, className = '', ...props }) {
@@ -50,8 +51,13 @@ export function usePreferences(user, key, initial = {}) {
     try { return JSON.parse(localStorage.getItem(storageKey)) ?? initial; }
     catch { return initial; }
   });
-  useEffect(() => { try { localStorage.setItem(storageKey, JSON.stringify(value)); } catch {} }, [storageKey, value]);
-  return [value, setValue];
+  // The server keeps it for every device; the browser copy only makes the first moment quick.
+  const sync = useRef({ ready: false, touched: false, last: '' }); const latest = useRef(value); latest.current = value;
+  const send = () => { const text = JSON.stringify(latest.current); if (!sync.current.ready || text === sync.current.last) return; sync.current.last = text; api('workspace/preferences/' + key, 'PUT', { value: latest.current }).catch(() => { sync.current.last = ''; }); };
+  useEffect(() => { let live = true; api('workspace/preferences/' + key).then(({ value: saved }) => { if (!live) return; sync.current.ready = true; if (saved && !sync.current.touched) { sync.current.last = JSON.stringify(saved); setValue(saved); } else if (localStorage.getItem(storageKey) && sync.current.touched || (!saved && JSON.stringify(latest.current) !== JSON.stringify(initial))) send(); }, () => {}); return () => { live = false; send(); }; }, [key]);
+  useEffect(() => { try { localStorage.setItem(storageKey, JSON.stringify(value)); } catch {} const timer = setTimeout(send, 500); return () => clearTimeout(timer); }, [storageKey, value]);
+  const change = next => { sync.current.touched = true; setValue(next); };
+  return [value, change];
 }
 
 export function localDay(date = new Date()) {
