@@ -69,12 +69,12 @@ export function workspaceRoutes(User) {
 
   async function contactScope(user) {
     if (user.role === 'admin') return {};
-    const staff = { role: { $in: ['admin', 'teacher'] } };
+    const staff = { $or: [{ role: 'admin' }, { role: 'teacher', schoolId: user.schoolId ?? null }] };
     if (user.role !== 'teacher') return staff;
-    const teacher = await models.teachers.findOne({ schoolId: null, email: user.email });
+    const teacher = await models.teachers.findOne({ schoolId: user.schoolId ?? null, email: user.email });
     if (!teacher) return staff;
-    const classes = await models.timetable.distinct('classId', { schoolId: null, teacherId: teacher._id });
-    const students = await models.students.distinct('_id', { schoolId: null, classId: { $in: classes } });
+    const classes = await models.timetable.distinct('classId', { schoolId: user.schoolId ?? null, teacherId: teacher._id });
+    const students = await models.students.distinct('_id', { schoolId: user.schoolId ?? null, classId: { $in: classes } });
     return { $or: [staff, { role: 'parent', studentIds: { $in: students } }] };
   }
   router.post('/student-leave', async (req,res) => {
@@ -87,18 +87,18 @@ export function workspaceRoutes(User) {
         new Date(date).toISOString().slice(0,10) !== date || typeof reason !== 'string' || !reason.trim() || reason.length > 200) {
       return res.status(400).json({ message: 'Enter a valid leave date and reason.' });
     }
-    const student = await models.students.findOne({ _id: studentId, schoolId: null });
+    const student = await models.students.findOne({ _id: studentId, schoolId: req.user.schoolId ?? null });
     if (!student) return res.sendStatus(404);
     const existing = await models.leaves.exists({ studentId: student._id, date, status: { $in: ['Pending','Approved'] } });
     if (existing) return res.status(409).json({ message: 'You already have a leave request for that date.' });
-    await models.leaves.create({ studentId:student._id, schoolId:null, date, reason:reason.trim(), status:'Pending' });
+    await models.leaves.create({ studentId:student._id, schoolId:req.user.schoolId ?? null, date, reason:reason.trim(), status:'Pending' });
     res.sendStatus(204);
   });
   router.get('/teacher-contacts', async (req,res) => {
     if (!['student','parent'].includes(req.user.role)) return res.sendStatus(403);
-    const classes = await models.students.distinct('classId',{_id:{$in:req.user.studentIds},schoolId:null});
-    const ids = await models.timetable.distinct('teacherId',{classId:{$in:classes},schoolId:null});
-    const teachers = await models.teachers.find({_id:{$in:ids},schoolId:null}).select('email');
+    const classes = await models.students.distinct('classId',{_id:{$in:req.user.studentIds},schoolId:req.user.schoolId ?? null});
+    const ids = await models.timetable.distinct('teacherId',{classId:{$in:classes},schoolId:req.user.schoolId ?? null});
+    const teachers = await models.teachers.find({_id:{$in:ids},schoolId:req.user.schoolId ?? null}).select('email');
     const accounts = await User.find({role:'teacher',email:{$in:teachers.map(row=>row.email.toLowerCase())}}).select('email');
     res.json(teachers.flatMap(row=>{const account=accounts.find(item=>item.email===row.email.toLowerCase());return account?[{teacherId:row.id,userId:account.id}]:[];}));
   });
@@ -112,12 +112,12 @@ export function workspaceRoutes(User) {
     }
     const bytes = Buffer.from(content,'base64');
     if (bytes.length > 2097152 || bytes.subarray(0,5).toString() !== '%PDF-') return res.status(400).json({ message: 'Choose a valid PDF up to 2 MB.' });
-    const student = await models.students.findOne({ _id: req.user.studentIds[0], schoolId: null });
-    if (!student || !await models.homework.exists({ _id: homeworkId, classId: student.classId, schoolId: null })) return res.sendStatus(404);
+    const student = await models.students.findOne({ _id: req.user.studentIds[0], schoolId: req.user.schoolId ?? null });
+    if (!student || !await models.homework.exists({ _id: homeworkId, classId: student.classId, schoolId: req.user.schoolId ?? null })) return res.sendStatus(404);
     const date = today();
     const submission = await models.submissions.findOneAndUpdate(
       { homeworkId, studentId: student._id },
-      { $setOnInsert: { homeworkId, studentId: student._id, schoolId: null, date, status: 'Submitted', notes: 'Student PDF submission' } },
+      { $setOnInsert: { homeworkId, studentId: student._id, schoolId: req.user.schoolId ?? null, date, status: 'Submitted', notes: 'Student PDF submission' } },
       { upsert:true,new:true,timestamps:false });
     if (submission.status === 'Graded') return res.status(409).json({ message:'This assignment has already been graded.' });
     await AssignmentFile.updateOne({ submissionId: submission._id }, { $set: { filename, bytes } }, { upsert:true });
@@ -128,15 +128,15 @@ export function workspaceRoutes(User) {
     const submission = await models.submissions.findById(req.params.id);
     if (!submission) return res.sendStatus(404);
     const linked = req.user.studentIds.some(id => id.equals(submission.studentId));
-    const teacher = req.user.role === 'teacher' && await models.teachers.findOne({ email: req.user.email, schoolId: null });
+    const teacher = req.user.role === 'teacher' && await models.teachers.findOne({ email: req.user.email, schoolId: req.user.schoolId ?? null });
     const homework = teacher && await models.homework.findById(submission.homeworkId);
-    const assigned = homework && await models.timetable.exists({ schoolId: null, teacherId: teacher._id, classId: homework.classId, subjectId: homework.subjectId });
+    const assigned = homework && await models.timetable.exists({ schoolId: req.user.schoolId ?? null, teacherId: teacher._id, classId: homework.classId, subjectId: homework.subjectId });
     if (req.user.role !== 'admin' && !linked && !assigned) return res.sendStatus(403);
     const file = await AssignmentFile.findOne({ submissionId: submission._id });
     if (!file) return res.sendStatus(404);
     res.attachment(file.filename).type('application/pdf').send(file.bytes);
   });
-  router.get('/schools', async (req, res) => res.json(req.user.role === 'admin' ? await School.find().sort('name') : []));
+  router.get('/schools', async (req, res) => res.json(req.user.role === 'admin' ? await School.find().sort('name') : req.user.schoolId ? await School.find({ _id: req.user.schoolId }) : []));
   router.post('/schools', async (req, res) => {
     if (req.user.role !== 'admin') return res.sendStatus(403);
     const { name, campus } = req.body ?? {};

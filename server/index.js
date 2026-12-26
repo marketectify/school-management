@@ -63,6 +63,8 @@ app.use('/api/workspace', (req,res,next) => {
 app.use('/api/workspace', workspaceRoutes(User));
 app.use('/api', async (req, res, next) => {
   const school = req.get('x-school-id');
+  // Everyone except administrators stays in the branch of their account.
+  if (req.user.role !== 'admin' && req.user.schoolId && (!school || school === String(req.user.schoolId))) { req.schoolId = req.user.schoolId; return next(); }
   if (!school) return next();
   if (req.user.role !== 'admin' || !mongoose.isObjectIdOrHexString(school) || !await School.exists({ _id: school })) {
     return res.status(403).json({ message: 'School unavailable.' });
@@ -98,7 +100,9 @@ app.post('/api/users', adminOnly, async (req, res) => {
       await models.students.countDocuments({ _id: { $in: ids } }) !== ids.length) {
     return res.status(400).json({ message: 'Select the student records appropriate for this role.' });
   }
-  const user = await User.create({ name: name.trim(), email: email.toLowerCase(), role, studentIds: ids, passwordHash: await hashPassword(password) });
+  const branches = ids.length ? await models.students.distinct('schoolId', { _id: { $in: ids } }) : [];
+  if (branches.length > 1) return res.status(400).json({ message: 'All children on one account must be in the same branch.' });
+  const user = await User.create({ name: name.trim(), email: email.toLowerCase(), role, studentIds: ids, schoolId: role === 'admin' ? null : ids.length ? branches[0] ?? null : req.schoolId ?? null, passwordHash: await hashPassword(password) });
   res.status(201).json(publicUser(user));
 });
 
@@ -106,7 +110,7 @@ app.post('/api/users', adminOnly, async (req, res) => {
 async function packScope(user, definition) {
   if (user.role === 'teacher') {
     if (definition.teacher !== 'own') return definition.teacher ? {} : null;
-    const teacher = await models.teachers.findOne({ schoolId: null, email: user.email }).select('_id');
+    const teacher = await models.teachers.findOne({ schoolId: user.schoolId ?? null, email: user.email }).select('_id');
     return { teacherId: { $in: teacher ? [teacher._id] : [] }, ...(definition.published ? { status: { $in: definition.published } } : {}) };
   }
   if (definition === catalog.notices) return { status: 'Published', audience: { $nin: user.role === 'parent' ? ['Teachers', 'Staff', 'Students'] : ['Teachers', 'Staff', 'Parents'] } };
@@ -126,11 +130,11 @@ export async function readScope(user, key) {
   if (catalog[key].lean) return packScope(user, catalog[key]);
   if (user.role === 'teacher') {
     if (['submissions', 'leaves', 'sessions'].includes(key)) {
-      const teacher = await models.teachers.findOne({ schoolId: null, email: user.email });
-      const slots = teacher ? await models.timetable.find({ schoolId: null, teacherId: teacher._id }) : [];
+      const teacher = await models.teachers.findOne({ schoolId: user.schoolId ?? null, email: user.email });
+      const slots = teacher ? await models.timetable.find({ schoolId: user.schoolId ?? null, teacherId: teacher._id }) : [];
       if (key === 'sessions') return { periodId: { $in: slots.map(row => row._id) } };
       const classIds = slots.map(row => row.classId);
-      const studentIds = await models.students.distinct('_id', { schoolId: null, classId: { $in: classIds } });
+      const studentIds = await models.students.distinct('_id', { schoolId: user.schoolId ?? null, classId: { $in: classIds } });
       return { studentId: { $in: studentIds } };
     }
     return ['students', 'classes', 'subjects', 'teachers', 'timetable', 'homework', 'attendance', 'exams', 'results', 'announcements', 'submissions', 'leaves', 'sessions'].includes(key) ? {} : null;
@@ -141,12 +145,12 @@ export async function readScope(user, key) {
   if (key === 'students') return { _id: { $in: studentIds } };
   if (['attendance', 'results', 'fees', 'loans', 'submissions', 'leaves', 'studentTransport'].includes(key)) return { studentId: { $in: studentIds } };
   if (key === 'transport') {
-    const routes = await models.studentTransport.distinct('routeId', { studentId: { $in: studentIds }, schoolId: null });
+    const routes = await models.studentTransport.distinct('routeId', { studentId: { $in: studentIds }, schoolId: user.schoolId ?? null });
     return { _id: { $in: routes } };
   }
   if (key === 'teachers' || key === 'sessions') {
-    const classes = await models.students.distinct('classId', { _id: { $in: studentIds }, schoolId: null });
-    const slots = await models.timetable.find({ classId: { $in: classes }, schoolId: null }).select('teacherId');
+    const classes = await models.students.distinct('classId', { _id: { $in: studentIds }, schoolId: user.schoolId ?? null });
+    const slots = await models.timetable.find({ classId: { $in: classes }, schoolId: user.schoolId ?? null }).select('teacherId');
     return key === 'teachers' ? { _id: { $in: slots.map(row => row.teacherId) } } : { periodId: { $in: slots.map(row => row._id) } };
   }
   if (key === 'payments') {

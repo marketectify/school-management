@@ -37,13 +37,16 @@ export function UserEditor({
     branch: "",
     status: invite ? "Pending" : "Active",
     studentIds: [],
+    schoolId: localStorage.getItem("school-campus") || null,
     ...row,
     roleId: row?.roleId || "system-" + (row?.role || "teacher"),
   });
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const role = roles.find((r) => r._id === value.roleId),
-    linked = ["student", "parent"].includes(role?.baseRole);
+    linked = ["student", "parent"].includes(role?.baseRole),
+    [schools, setSchools] = useState([]);
+  useEffect(() => { api("workspace/schools").then(setSchools, () => {}); }, []);
   function field(name, val) {
     setValue((v) => ({
       ...v,
@@ -194,6 +197,15 @@ export function UserEditor({
             />
             <small>At least 12 characters.</small>
           </label>
+          {role?.baseRole === "teacher" && schools.length > 0 && (
+            <label>
+              Works in
+              <select value={value.schoolId || ""} onChange={(e) => field("schoolId", e.target.value || null)}>
+                <option value="">Main school</option>
+                {schools.map((s) => <option key={s._id} value={s._id}>{s.name} · {s.campus}</option>)}
+              </select>
+            </label>
+          )}
           {linked && (
             <label className="am-span">
               Linked students

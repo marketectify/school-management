@@ -29,6 +29,8 @@ export const User = mongoose.model('User', new mongoose.Schema({
   lastLogin: Date,
   avatar: { type:String, default:'', maxlength:20000 },
   studentIds: [mongoose.Schema.Types.ObjectId],
+  // The branch of a teacher, student or parent. Empty is the main school. Administrators work in every branch.
+  schoolId: { type: mongoose.Schema.Types.ObjectId, default: null },
 }, { timestamps: true }));
 User.schema.index({ username:1 }, { unique:true, partialFilterExpression:{username:{$type:'string'}} });
 User.schema.index({ googleSub:1 }, { unique:true, partialFilterExpression:{googleSub:{$type:'string'}} });

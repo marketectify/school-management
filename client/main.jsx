@@ -256,7 +256,7 @@ function Workspace({ user, onLogout, onUserChange }) {
   useEffect(() => { reloadWords(); addEventListener('school-preferences', reloadWords); return () => removeEventListener('school-preferences', reloadWords); }, [school]);
   useEffect(() => { reloadSettings(); }, [school]);
   const modules = Object.keys(dashboard.data ?? {});
-  const campus = schools.find(row => row._id === school);
+  const campus = schools.find(row => row._id === (user.schoolId || school));
   useEffect(() => {
     if (!allowed(user,'schools')) { setSchools([]); return; }
     api('workspace/schools').then(setSchools, err => setError(err.message));

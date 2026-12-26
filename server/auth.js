@@ -51,6 +51,7 @@ export const publicUser = (user) => ({
   roleId: user.roleId,
   status: user.status || "Active",
   studentIds: user.studentIds,
+  schoolId: user.schoolId ?? null,
   access: user.access,
 });
 export async function loadAccess(user) {
