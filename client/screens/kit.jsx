@@ -6,6 +6,7 @@ import { allowed } from '../../administration.js';
 import { isOptional } from '../../modules/index.js';
 import { Btn, IconBtn, Modal } from '../admin-ui.jsx';
 import { Icon } from '../icons.jsx';
+import { T, useWords } from '../words.js';
 
 export const SettingsContext = createContext({ settings: {}, reloadSettings() {} });
 export const useSettings = () => useContext(SettingsContext).settings;
@@ -64,19 +65,19 @@ export function useNotice() {
 }
 
 export function Heading({ title, group, children }) {
-  return <div className="am-page-heading"><div><h1>{title}</h1><p>Dashboard <b>/</b> {group && <>{group} <b>/</b> </>}<span>{title}</span></p></div><div className="am-actions">{children}</div></div>;
+  return <div className="am-page-heading"><div><h1><T>{title}</T></h1><p><T>Dashboard</T> <b>/</b> {group && <><T>{group}</T> <b>/</b> </>}<span><T>{title}</T></span></p></div><div className="am-actions">{children}</div></div>;
 }
 const tones = ['blue', 'green', 'gold', 'purple', 'cyan', 'red'];
 export function Tiles({ items }) {
   return <div className="sx-tiles">{items.map(([label, value, icon = 'chart', note, tone], index) => <article key={label}>
-    <span className={'am-stat-icon am-' + (tone ?? tones[index % 6])}><Icon name={icon} /></span><div><strong>{value}</strong><span>{label}</span>{note && <small>{note}</small>}</div></article>)}</div>;
+    <span className={'am-stat-icon am-' + (tone ?? tones[index % 6])}><Icon name={icon} /></span><div><strong>{value}</strong><span><T>{label}</T></span>{note && <small><T>{note}</T></small>}</div></article>)}</div>;
 }
 const good = ['Active', 'Accepted', 'Approved', 'Paid', 'Present', 'Verified', 'Enrolled', 'Completed', 'Published', 'Returned', 'Resolved', 'Received', 'Success', 'Available', 'Promoted', 'Issued to office', 'Delivered', 'Served', 'Reconciled', 'Granted', 'Done', 'Pass', 'Confirmed', 'Discharged', 'Sent', 'Yes', 'Online', 'Closed', 'Checked in', 'Graded', 'On time', 'Low'];
 const bad = ['Rejected', 'Declined', 'Absent', 'Cancelled', 'Overdue', 'Expired', 'Failed', 'Lost', 'Damaged', 'Detained', 'Blocked', 'Unpaid', 'Fail', 'Denied', 'Offline', 'High', 'Serious', 'Urgent', 'Emergency', 'Revoked', 'Void'];
 const calm = ['Inactive', 'Draft', 'Archived', 'Disposed', 'Withdrawn', 'Left', 'Not started', 'No', 'Waived', 'Transferred'];
 export function Pill({ children }) {
   const tone = good.includes(children) ? 'green' : bad.includes(children) ? 'red' : calm.includes(children) ? 'gray' : ['Pending', 'Partial', 'Late', 'Half day', 'Waiting list', 'On leave', 'Medium', 'Moderate'].includes(children) ? 'gold' : 'blue';
-  return <span className={'am-badge am-' + tone}><i />{children}</span>;
+  return <span className={'am-badge am-' + tone}><i /><T>{children}</T></span>;
 }
 export function Bars({ rows, format = value => value, max }) {
   const top = max ?? Math.max(1, ...rows.map(row => row[1]));
@@ -89,12 +90,12 @@ export function Columns({ rows, format = value => value, label }) {
     <div key={name + index} title={name + ': ' + format(value)}><small>{value ? format(value) : ''}</small><b style={{ height: Math.max(value ? 3 : 0, value / top * 100) + '%' }} /><span>{name}</span></div>)}</div>;
 }
 export function Panel({ title, note, children, className = '', actions }) {
-  return <section className={'sx-panel ' + className}>{title && <header><div><h2>{title}</h2>{note && <p>{note}</p>}</div>{actions && <div className="am-actions">{actions}</div>}</header>}{children}</section>;
+  return <section className={'sx-panel ' + className}>{title && <header><div><h2><T>{title}</T></h2>{note && <p><T>{note}</T></p>}</div>{actions && <div className="am-actions">{actions}</div>}</header>}{children}</section>;
 }
 export function Table({ columns, rows, empty = 'Nothing here yet.', onRow }) {
-  return rows.length ? <div className="am-scroll sx-table"><table><thead><tr>{columns.map(column => <th key={column[0]}>{column[0]}</th>)}</tr></thead>
+  return rows.length ? <div className="am-scroll sx-table"><table><thead><tr>{columns.map(column => <th key={column[0]}><T>{column[0]}</T></th>)}</tr></thead>
     <tbody>{rows.map((row, index) => <tr key={row._id ?? index} onClick={onRow && (() => onRow(row))}>{columns.map(column => <td key={column[0]}>{column[1](row)}</td>)}</tr>)}</tbody></table></div>
-    : <p className="sx-empty">{empty}</p>;
+    : <p className="sx-empty"><T>{empty}</T></p>;
 }
 export function toCsv(name, columns, rows) {
   const cell = value => { const text = String(value ?? ''); return '"' + (/^\s*[=+@-]|^[\t\r\n]/.test(text) ? "'" : '') + text.replaceAll('"', '""') + '"'; };
@@ -130,9 +131,9 @@ export async function openAttachment(value) {
 
 export function Input({ field, value, onChange, refs = {}, collection, onError }) {
   const { key, label, type, options } = field;
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); const t = useWords();
   const common = { value: value ?? '', onChange: event => onChange(event.target.value), required: !isOptional(field), 'aria-label': label };
-  if (type === 'select') return <select {...common}><option value="">Select</option>{options.map(option => <option key={option}>{option}</option>)}</select>;
+  if (type === 'select') return <select {...common}><option value="">{t('Select')}</option>{options.map(option => <option key={option} value={option}>{t(option)}</option>)}</select>;
   if (type === 'ref') return <select {...common}><option value="">Select {label.toLowerCase()}</option>{(refs[options[0]] ?? []).map(row => <option key={row._id} value={row._id}>{nameOf(row) || row._id.slice(-6)}{row.admission ? ' (' + row.admission + ')' : ''}</option>)}</select>;
   if (type === 'textarea') return <textarea {...common} maxLength={4000} rows={3} />;
   if (type === 'items') {
@@ -144,9 +145,9 @@ export function Input({ field, value, onChange, refs = {}, collection, onError }
       <IconBtn icon="trash" label="Remove item" onClick={() => onChange(rows.filter((_, i) => i !== index))} /></div>)}
       <Btn icon="plusSmall" onClick={() => onChange([...rows, { name: '', quantity: 1, amount: 0 }])}>Add item</Btn></div>;
   }
-  if (type === 'image') return <div className="sx-photo">{value ? <img src={value} alt="" /> : <span><Icon name="image" /></span>}<label className="sx-pick">{busy ? 'Reading…' : value ? 'Change' : 'Choose picture'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={async event => {
+  if (type === 'image') return <div className="sx-photo">{value ? <img src={value} alt="" /> : <span><Icon name="image" /></span>}<label className="sx-pick">{busy ? 'Reading…' : t(value ? 'Change' : 'Choose picture')}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={async event => {
     const file = event.target.files[0]; if (!file) return; setBusy(true); try { onChange(await readImage(file)); } catch (error) { onError(error); } finally { setBusy(false); } }} /></label>{value && <Btn onClick={() => onChange('')}>Remove</Btn>}</div>;
-  if (type === 'file') return <div className="sx-photo">{value && <span className="sx-file"><Icon name="file" />{value.split('|')[1]}</span>}<label className="sx-pick">{busy ? 'Uploading…' : value ? 'Replace file' : 'Choose file'}<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={async event => {
+  if (type === 'file') return <div className="sx-photo">{value && <span className="sx-file"><Icon name="file" />{value.split('|')[1]}</span>}<label className="sx-pick">{busy ? 'Uploading…' : t(value ? 'Replace file' : 'Choose file')}<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={async event => {
     const file = event.target.files[0]; if (!file) return; setBusy(true);
     try { if (file.size > 2097152) throw new Error('Choose a PDF or image up to 2 MB.'); onChange((await api('attachments', 'POST', { collection, name: file.name.replace(/[\\/|]/g, ' ').slice(-120), type: file.type, content: await readBase64(file) })).value); }
     catch (error) { onError(error); } finally { setBusy(false); } }} /></label>{value && <Btn onClick={() => onChange('')}>Remove</Btn>}</div>;
@@ -172,13 +173,13 @@ export function FieldForm({ fields: given, values = {}, refs, collection, submit
   const wide = field => ['textarea', 'items', 'image', 'file'].includes(field.type);
   return <form onSubmit={send} className="sx-form"><div className="am-form-grid">{fields.map(field => {
     const Tag = wide(field) && field.type !== 'textarea' ? 'div' : 'label';
-    return <Tag key={field.key} className={'sx-field' + (wide(field) ? ' am-span' : '')}><span>{field.label}{!isOptional(field) && <b aria-hidden="true"> *</b>}</span>
+    return <Tag key={field.key} className={'sx-field' + (wide(field) ? ' am-span' : '')}><span><T>{field.label}</T>{!isOptional(field) && <b aria-hidden="true"> *</b>}</span>
       <Input field={field} value={form[field.key]} refs={refs} collection={collection} onError={problem => setError(problem.message)} onChange={value => setForm(previous => ({ ...previous, [field.key]: value }))} /></Tag>;
   })}{custom.map(field => <label className="sx-field" key={field._id}><span>{field.name}</span>{field.type === 'Choice'
     ? <select value={extra[field.name] ?? ''} onChange={event => setExtra({ ...extra, [field.name]: event.target.value })}><option value="">Select</option>{(field.choices ?? '').split(',').map(value => value.trim()).filter(Boolean).map(value => <option key={value}>{value}</option>)}</select>
     : <input type={{ Number: 'number', Date: 'date' }[field.type] ?? 'text'} maxLength={500} value={extra[field.name] ?? ''} onChange={event => setExtra({ ...extra, [field.name]: event.target.value })} />}</label>)}</div>
     {children}{error && <p className="error" role="alert">{error}</p>}
-    <div className="am-dialog-actions">{close && <Btn onClick={close} disabled={busy}>Cancel</Btn>}<button className="primary" disabled={busy}>{busy ? 'Working…' : button}</button></div></form>;
+    <div className="am-dialog-actions">{close && <Btn onClick={close} disabled={busy}>Cancel</Btn>}<button className="primary" disabled={busy}><T>{busy ? 'Working…' : button}</T></button></div></form>;
 }
 
 export function Ask({ title, text, fields = [], refs, values, button = 'Confirm', run, close }) {

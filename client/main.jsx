@@ -252,7 +252,7 @@ function Workspace({ user, onLogout, onUserChange }) {
   const [rtlWords,setRtlWords] = useState(false);
   const [locked,setLocked] = useState(() => sessionStorage.getItem('school-locked') === '1');
   const lock = value => { value ? sessionStorage.setItem('school-locked','1') : sessionStorage.removeItem('school-locked'); setLocked(value); };
-  const reloadWords = () => { const id = readPreferences().language; if (!id) { setWords({}); return; } Promise.all([api('records/phrases'), api('records/languages')]).then(([rows, list]) => { setWords(Object.fromEntries(rows.filter(row => row.languageId === id).map(row => [row.name, row.text]))); setRtlWords(list.find(row => row._id === id)?.rtl === 'Yes'); }, () => setWords({})); };
+  const reloadWords = () => { const id = readPreferences().language; if (!id) { setWords({}); setRtlWords(false); return; } Promise.all([api('records/phrases'), api('records/languages'), import('./urdu.js')]).then(([rows, list, { urdu }]) => { setWords(Object.assign(list.find(row => row._id === id)?.code === 'ur' ? { ...urdu } : {}, Object.fromEntries(rows.filter(row => row.languageId === id).map(row => [row.name, row.text])))); setRtlWords(list.find(row => row._id === id)?.rtl === 'Yes'); }, () => setWords({})); };
   useEffect(() => { reloadWords(); addEventListener('school-preferences', reloadWords); return () => removeEventListener('school-preferences', reloadWords); }, [school]);
   useEffect(() => { reloadSettings(); }, [school]);
   const modules = Object.keys(dashboard.data ?? {});
@@ -304,7 +304,7 @@ function Workspace({ user, onLogout, onUserChange }) {
     catch (err) { setError(err.message); }
   }
   if (locked) return <LockScreen user={user} unlock={() => lock(false)} logout={() => { lock(false); logout(); }} />;
-  return <SettingsContext.Provider value={{ settings, reloadSettings, reloadWords }}><Words.Provider value={words}><div className={'layout ' + layout} dir={layout === 'rtl' ? 'rtl' : 'ltr'}>
+  return <SettingsContext.Provider value={{ settings, reloadSettings, reloadWords }}><Words.Provider value={words}><div className={'layout ' + layout} dir={layout === 'rtl' || rtlWords ? 'rtl' : 'ltr'}>
     {nav && <button type="button" className="sidebar-backdrop" aria-label="Close school menu" onClick={() => setNav(false)} />}
     <aside id="school-sidebar" className={'preskool-sidebar' + (nav ? ' open' : '')}><div className="sidebar-brand"><Brand />
       <button type="button" className="sidebar-compact-toggle" aria-pressed={layout === 'mini'} aria-label="Toggle compact sidebar" onClick={() => setDisplay(layout === 'mini' ? 'default' : 'mini')}><Icon name={layout === 'mini' ? 'panelCompact' : 'menu'} /></button>

@@ -14,6 +14,7 @@ export function sampleRecord(definition, index, refs, today) {
     else if (type === 'email') row[key] = 'sample' + (index + 1) + '@example.com';
     else if (type === 'url') row[key] = 'https://example.com/';
     else if (type === 'items') row[key] = [{ name: 'First item', quantity: 1, amount: 500 }, { name: 'Second item', quantity: 2, amount: 250 }];
+    else if (key === 'slug') row[key] = (definition.samples?.[index % definition.samples.length] ?? 'sample-page-' + (index + 1)).toLowerCase().replace(/[^a-z0-9]+/g, '-');
     else if (key === 'name') row[key] = definition.samples?.[index % definition.samples.length] ?? (/name|visitor|applicant|warden|driver|player|author/i.test(label) ? people[index % people.length] : 'Sample ' + label.toLowerCase() + ' ' + (index + 1));
     else if (/phone|contact/i.test(key + label)) row[key] = '0300-000000' + (index + 1);
     else if (/year/i.test(key)) row[key] = today.slice(0, 4) + '/' + (Number(today.slice(0, 4)) + 1);

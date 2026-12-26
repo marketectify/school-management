@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons.jsx";
+import { useWords } from "./words.js";
 
 export const labelRole = (role) =>
   ({
@@ -40,23 +41,25 @@ export function Btn({
   className = "",
   ...props
 }) {
+  const t = useWords();
   return (
     <button
       type="button"
       className={(primary ? "primary " : "") + className}
       {...props}
     >
-      {icon && <Icon name={icon} />} {children}
+      {icon && <Icon name={icon} />} {t(children)}
     </button>
   );
 }
 export function IconBtn({ icon, label, ...props }) {
+  const t = useWords();
   return (
     <Btn
       className="am-icon-btn"
       icon={icon}
-      title={label}
-      aria-label={label}
+      title={t(label)}
+      aria-label={t(label)}
       {...props}
     />
   );
@@ -205,6 +208,7 @@ export function Modal({ title, children, close, wide = false }) {
   );
 }
 export function Menu({ label, icon, children }) {
+  const t = useWords();
   const [open, setOpen] = useState(false),
     [point, setPoint] = useState({}),
     trigger = useRef(),
@@ -251,7 +255,7 @@ export function Menu({ label, icon, children }) {
         }}
       >
         <Icon name={icon} />
-        {label}
+        {t(label)}
         {label && <Icon name="chevron" />}
       </button>
       {open &&
