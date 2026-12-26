@@ -8,7 +8,7 @@ export function script(directory, file, database, extra = {}) {
 }
 export async function start(directory, database, port = 4100, extra = {}) {
   const child = spawn('node', ['server.cjs'], { cwd: directory, env: { ...process.env, MONGODB_URI: 'mongodb://127.0.0.1:27017/' + database, PORT: String(port), ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let log = ''; child.stdout.on('data', data => { log += data; }); child.stderr.on('data', data => { log += data; });
+  process.on('exit', () => child.kill()); let log = ''; child.stdout.on('data', data => { log += data; }); child.stderr.on('data', data => { log += data; });
   for (let i = 0; i < 80; i++) { await new Promise(resolve => setTimeout(resolve, 250)); try { if ((await fetch('http://127.0.0.1:' + port + '/api/health')).ok) return { url: 'http://127.0.0.1:' + port, stop: () => new Promise(resolve => { child.on('exit', resolve); child.kill(); }), log: () => log }; } catch { /* starting */ } }
   throw new Error('Server did not start: ' + log);
 }

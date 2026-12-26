@@ -33,12 +33,14 @@ export default {
     for (const line of lines) { const match = line.match(/^"?([^,;\t"]+)"?[,;\t]\s*"?(\d{4}-\d{2}-\d{2})"?(?:[,;\t]|\s|T)+"?(\d{1,2}:\d{2})/); if (!match || !validDate(match[2]) || match[2] > today()) { skipped++; continue; }
       const key = match[1].trim().toLowerCase() + '|' + match[2]; scans.set(key, [...(scans.get(key) ?? []), match[3].padStart(5, '0')]); }
     if (!scans.size) fail('No usable lines found. Each line needs a code, a date like 2026-01-31 and a time like 08:05.');
-    const people = {}; for (const kind of Object.keys(kinds)) for (const row of await models[kinds[kind][2]].find({ schoolId }).select('admission email phone').lean()) for (const code of [row.admission, row.email, row.phone]) if (code) people[code.toLowerCase()] ??= { kind, id: String(row._id) };
-    const rules = await models.shifts.find({ schoolId, status: 'Active' }).lean(); const groups = new Map(); const unknown = new Set();
-    for (const [key, times] of scans) { const [code, date] = key.split('|'), person = people[code]; if (!person) { unknown.add(code); continue; } times.sort(); const start = times[0], end = times.length > 1 ? times.at(-1) : '';
+    const people = {}; for (const kind of Object.keys(kinds)) for (const row of await models[kinds[kind][2]].find({ schoolId }).select('admission email phone machine').lean()) for (const code of [row.machine, row.admission, row.email, row.phone]) if (code) people[code.toLowerCase()] ??= { kind, id: String(row._id) };
+    const rules = await models.shifts.find({ schoolId, status: 'Active' }).lean(); const groups = new Map(); const unknown = new Set(); let kept = 0;
+    for (const [key, times] of scans) { const [code, date] = key.split('|'), person = people[code]; if (!person) { unknown.add(code); continue; } 
+      // A machine that sends each scan as it happens adds to what the day already holds.
+      const [collection, link] = kinds[person.kind], known = await models[collection].findOne({ [link]: person.id, date }).lean(); if (known && person.kind === 'students') { kept++; continue; } if (known) for (const value of [known.in, known.out]) if (value) times.push(value); times.sort(); const start = times[0], end = times.length > 1 && times.at(-1) !== start ? times.at(-1) : '';
       const rule = rules.find(row => row.for === { teachers: 'Teachers', staff: 'Staff' }[person.kind]) ?? rules.find(row => row.for === 'Everyone'); const group = person.kind + '|' + date;
       groups.set(group, [...(groups.get(group) ?? []), { id: person.id, status: judge(rule, start, end) ?? 'Present', in: start, out: end, notes: 'From ' + device.name }]); }
-    let saved = 0; for (const [group, rows] of groups) { const [kind, date] = group.split('|'); saved += (await saveDay({ kind, date, rows: [...new Map(rows.map(row => [row.id, row])).values()], schoolId })).saved; }
+    let saved = kept; for (const [group, rows] of groups) { const [kind, date] = group.split('|'); saved += (await saveDay({ kind, date, rows: [...new Map(rows.map(row => [row.id, row])).values()], schoolId })).saved; }
     await models.devices.updateOne({ _id: device._id }, { $set: { lastSync: new Date().toISOString().slice(0, 16).replace('T', ' ') } });
     return { saved, skipped, unknown: [...unknown].slice(0, 20) };
   } },
