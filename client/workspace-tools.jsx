@@ -144,6 +144,15 @@ function groupDate(value) {
   return showDate(value);
 }
 
+function ShareDialog({ row, kind, close, done }) {
+  const [people, setPeople] = useState(null); const [query, setQuery] = useState(''); const [error, setError] = useState(''); const [given, setGiven] = useState([]);
+  useEffect(() => { api('workspace/contacts').then(setPeople, err => setError(err.message)); }, []);
+  const give = async person => { setError(''); try { await api('workspace/share','POST',{ kind, id:row._id, to:person._id }); setGiven(list => [...list,person._id]); } catch (err) { setError(err.message); } };
+  return <Dialog title={(kind === 'todos' ? 'Give: ' : 'Share: ') + row.name} close={given.length ? done : close}><p className="muted">{kind === 'upload' ? 'They can open the file but not change or delete it.' : 'They receive their own copy.'}</p>
+    <input aria-label="Find a person" placeholder="Find a person" value={query} onChange={event => setQuery(event.target.value)} />{error && <p className="error" role="alert">{error}</p>}
+    <div className="wa-share-list">{(people ?? []).filter(person => person.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0,40).map(person => <div key={person._id}><Person name={person.name} size="small" /><span>{person.name}<small> {person.role}</small></span><button type="button" className="primary" disabled={given.includes(person._id)} onClick={() => give(person)}>{given.includes(person._id) ? 'Done' : kind === 'todos' ? 'Give' : 'Share'}</button></div>)}{people && !people.length && <p className="muted">No contacts yet.</p>}</div></Dialog>;
+}
+
 export function PersonalApp({ module, user, rows, error, loading, reload, edit, update, remove }) {
   const [title, addLabel, railTitle, home] = labels[module];
   const isFiles = module === 'files';
@@ -222,13 +231,15 @@ export function PersonalApp({ module, user, rows, error, loading, reload, edit, 
           } catch (err) { setNotice(err.message); }
         }}>{label}</button>)}</>}
       {isFiles && !isTrash && <button type="button" onClick={() => action(folder === 'Archived' ? 'restore' : 'archive',[row._id])}>{folder === 'Archived' ? 'Unarchive' : 'Archive'}</button>}
+      {!isTrash && !row.folder && !row.from && <button type="button" onClick={() => { clear(); setNotice(''); setDialog({ share:row }); }}>{isTasks ? 'Give to someone' : 'Share'}</button>}
+      {row.uploaded && row.shared > 0 && <button type="button" onClick={async () => { clear(); try { await api('workspace/files/' + row._id + '/unshare','POST',{}); await loadUploads(); } catch (err) { setNotice(err.message); } }}>Stop sharing</button>}
       <button type="button" onClick={() => action(isTrash ? 'restore' : 'trash',[row._id])}>{isTrash ? 'Restore' : 'Move to trash'}</button>
       {isTrash && <button type="button" className="danger" onClick={async () => {
         clear();
         try {
           if (row.uploaded) {
             if (!window.confirm('Permanently delete this file?')) return;
-            await api('workspace/files/' + row._id, 'DELETE'); await loadUploads();
+            if (row.from) await api('workspace/files/' + row._id + '/unshare','POST',{}); else await api('workspace/files/' + row._id, 'DELETE'); await loadUploads();
           } else if (row.folder) setPrefs(previous => ({ ...previous, folders:previous.folders.filter(item => item._id !== row._id) }));
           else await remove(row);
         } catch (err) { setNotice(err.message); }
@@ -262,7 +273,7 @@ export function PersonalApp({ module, user, rows, error, loading, reload, edit, 
     <div className="wa-card-meta">{checkbox(row)}{row.priority && <span className={'wa-tag wa-' + priorityTone[row.priority]}>{row.priority}</span>}{quick(row)}</div>
     <button type="button" className="wa-text-button" onClick={() => setDialog({ row })}>{icon && <Icon name={icon} />}{row.name}</button>
     <small><Icon name="calendar" />{showDate(byDate(row))}</small>
-    {row.body && <p>{row.body}</p>}
+    {row.body && <p>{row.body}</p>}{(row.sharedBy || row.from) && <small>From {row.sharedBy || row.from}</small>}
   </article>;
   return <div className={'wa-app wa-personal wa-' + module}>
     <PageTitle title={title}><IconButton icon="refresh" label="Refresh" onClick={refresh} /><IconButton icon="print" label="Print" onClick={() => window.print()} />
@@ -316,7 +327,7 @@ export function PersonalApp({ module, user, rows, error, loading, reload, edit, 
               onChange={event => setSelection(event.target.checked ? listed.map(row => row._id) : [])} /></th><th>Name</th><th>Last Modified</th><th>Size</th><th>Owner</th><th>Action</th></tr></thead>
               <tbody>{listed.map(row => <tr key={row._id}><td>{checkbox(row)}</td><td><button type="button" className="wa-text-button" onClick={() => setDialog({ row })}>
                 <Icon name={fileKinds.find(([name]) => name === getKind(row))?.[1] ?? 'file'} />{row.name}</button></td>
-                <td>{showDate(byDate(row))}</td><td>{fileSize(row.size)}</td><td><span className="wa-owner"><Person name={user.name} size="small" />{user.name}</span></td><td>{quick(row)}</td></tr>)}</tbody>
+                <td>{showDate(byDate(row))}</td><td>{fileSize(row.size)}</td><td><span className="wa-owner"><Person name={row.from ?? row.sharedBy ?? user.name} size="small" />{row.from ?? row.sharedBy ?? user.name}{row.shared > 0 && ' · shared with ' + row.shared}</span></td><td>{quick(row)}</td></tr>)}</tbody>
             </table></div>{!listed.length && <p className="wa-empty">{loading ? 'Loading files…' : 'No files in this view.'}</p>}
           </section>
         </>}
@@ -326,13 +337,14 @@ export function PersonalApp({ module, user, rows, error, loading, reload, edit, 
             {groupDate(day)} <b>{tasks.length}</b><Icon name="chevron" />
           </IconButton>
           {!folded[day] && tasks.map(row => <article key={row._id} className="wa-surface wa-task-row">{checkbox(row)}
-            <div><button type="button" className="wa-text-button" onClick={() => edit(row)}>{row.name}</button><p>{row.notes}</p></div>
+            <div><button type="button" className="wa-text-button" onClick={() => edit(row)}>{row.name}</button><p>{[row.sharedBy && 'From ' + row.sharedBy, row.notes].filter(Boolean).join(' · ')}</p></div>
             <span className={'wa-tag wa-' + priorityTone[row.priority]}>{row.priority}</span><span className={'wa-tag wa-' + statusTone[status(row)]}>{status(row)}</span>{quick(row)}
           </article>)}
         </section>)}
         {!isFiles && !listed.length && <p className="wa-surface wa-empty">{loading ? 'Loading…' : 'No records in this view.'}</p>}
       </div>
     </div>
+    {dialog?.share && <ShareDialog row={dialog.share} kind={dialog.share.uploaded ? 'upload' : module} close={() => setDialog(null)} done={() => { setDialog(null); refresh(); }} />}
     {dialog?.create && <Dialog title="Add to File Manager" close={() => { if (!busy) setDialog(null); }}>
       <div className="wa-actions wa-file-choices">{[['upload','Upload file'],['folder','New folder'],['link','Add link']].map(([key,label]) => <button type="button"
         key={key} aria-pressed={key === dialog.create} onClick={() => { setNotice(''); if (key === 'link') { setDialog(null); edit({}); } else setDialog({ create:key }); }}>{label}</button>)}</div>

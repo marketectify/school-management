@@ -2,6 +2,7 @@ import { col } from './dsl.js';
 const G = 'People & Admission';
 export default {
   extend: {
+    todos: 'sharedBy|Given by|text?', notes: 'sharedBy|Shared by|text?', files: 'sharedBy|Shared by|text?',
     students: 'roll|Roll number|text?; dob|Date of birth|date?; blood|Blood group|A+,A-,B+,B-,AB+,AB-,O+,O-?; religion|Religion|text?; house|House|text?; category|Category|text?; father|Father name|text?; mother|Mother name|text?; email|Email|email?; address|Address|textarea?; previousSchool|Previous school|text?; health|Allergies & medical notes|textarea?; photo|Photo|image?',
     teachers: 'gender|Gender|Male,Female,Other?; qualification|Qualification|text?; experience|Experience|text?; joined|Joining date|date?; dob|Date of birth|date?; contract|Contract|Permanent,Contract,Visiting?; shift|Shift|Morning,Evening,Full day?; address|Address|textarea?; status|Status|Active,On leave,Inactive?; photo|Photo|image?; salaryId|Salary structure|>salaryStructures?; bank|Bank and account|text?; routeId|School transport|>transport?',
     staff: 'email|Email|email?; gender|Gender|Male,Female,Other?; joined|Joining date|date?; contract|Contract|Permanent,Contract,Part time?; shift|Shift|Morning,Evening,Night,Full day?; address|Address|textarea?; status|Status|Active,On leave,Inactive?; photo|Photo|image?; salaryId|Salary structure|>salaryStructures?; bank|Bank and account|text?; routeId|School transport|>transport?',

@@ -306,3 +306,4 @@
 .pop-notice-copy{flex:1;min-width:0}
 .pop-appointment{margin-top:7px;color:var(--muted);font-size:13px}
 .pop-appointment .wa-actions{margin-top:10px}
+.wa-share-list{display:grid;gap:8px;max-height:320px;overflow:auto;margin-top:12px}.wa-share-list>div{display:flex;align-items:center;gap:10px}.wa-share-list>div>span:nth-child(2){flex:1}

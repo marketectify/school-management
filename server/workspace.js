@@ -30,7 +30,11 @@ const PersonalFile = mongoose.model('PersonalFile', new Schema({
   name: { type: String, required: true, maxlength: 160 },
   type: { type: String, required: true },
   bytes: { type: Buffer, required: true, select: false },
+  sharedWith: { type: [objectId], default: undefined, index: true },
 }, { timestamps: true }));
+// Folders, stars and trash follow the person to every device.
+const WorkspacePreference = mongoose.model('WorkspacePreference', new Schema({ owner: { type: objectId, required: true }, key: { type: String, required: true }, value: Schema.Types.Mixed }, { timestamps: true, minimize: false }).index({ owner: 1, key: 1 }, { unique: true }));
+const preferenceKeys = ['email', 'chat-pins', 'calendar-categories', 'todos', 'notes', 'files'];
 
 const AssignmentFile = mongoose.model('AssignmentFile', new Schema({
   submissionId: { type: objectId, required: true, unique: true },
@@ -186,13 +190,25 @@ export function workspaceRoutes(User) {
     await WorkspaceCall.updateOne({ ...callScope(req.user), _id: req.params.id }, { $set: { ended: true } });
     res.sendStatus(204);
   });
+  router.get('/preferences/:key', async (req, res) => { if (!preferenceKeys.includes(req.params.key)) return res.sendStatus(404); res.json({ value: (await WorkspacePreference.findOne({ owner: req.user._id, key: req.params.key }).lean())?.value ?? null }); });
+  router.put('/preferences/:key', async (req, res) => { const value = req.body?.value; if (!preferenceKeys.includes(req.params.key) || !value || typeof value !== 'object') return res.sendStatus(400); await WorkspacePreference.updateOne({ owner: req.user._id, key: req.params.key }, { $set: { value } }, { upsert: true }); res.sendStatus(204); });
+  // Gives a copy of a task, note or link, or opens an uploaded file, to someone this person may write to.
+  router.post('/share', async (req, res) => {
+    const { kind, id, to } = req.body ?? {}; if (!['todos', 'notes', 'files', 'upload'].includes(kind) || !mongoose.isObjectIdOrHexString(id) || !mongoose.isObjectIdOrHexString(to) || req.user._id.equals(to)) return res.status(400).json({ message: 'Choose a person.' });
+    const person = await User.findOne({ $and: [{ _id: to }, await contactScope(req.user)] }).select('name'); if (!person) return res.status(404).json({ message: 'This person is not in your contacts.' }); let name;
+    if (kind === 'upload') { const file = await PersonalFile.findOneAndUpdate({ _id: id, owner: req.user._id }, { $addToSet: { sharedWith: person._id } }, { timestamps: false }); if (!file) return res.sendStatus(404); name = file.name; }
+    else { const row = await models[kind].findOne({ _id: id, ownerId: req.user._id }).lean(); if (!row) return res.sendStatus(404); const { _id, createdAt, updatedAt, ownerId, ...copy } = row; await models[kind].create({ ...copy, ownerId: person._id, sharedBy: req.user.name, ...(kind === 'todos' ? { status: 'Pending' } : {}) }); name = row.name; }
+    await recordActivity(person._id, req.user.name + ({ todos: ' gave you a task: ', notes: ' shared a note: ' }[kind] ?? ' shared a file: ') + name, 'Notice'); res.json({ name: person.name });
+  });
+  router.post('/files/:id/unshare', async (req, res) => { if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.sendStatus(404); const mine = await PersonalFile.updateOne({ _id: req.params.id, owner: req.user._id }, { $unset: { sharedWith: 1 } }, { timestamps: false }); if (!mine.matchedCount) await PersonalFile.updateOne({ _id: req.params.id, sharedWith: req.user._id }, { $pull: { sharedWith: req.user._id } }, { timestamps: false }); res.sendStatus(204); });
   router.get('/files', async (req, res) => {
     const rows = await PersonalFile.aggregate([
-      { $match: { owner: req.user._id } },
+      { $match: { $or: [{ owner: req.user._id }, { sharedWith: req.user._id }] } },
       { $sort: { updatedAt: -1 } },
-      { $project: { name: 1, type: 1, updatedAt: 1, size: { $binarySize: '$bytes' } } },
+      { $project: { name: 1, type: 1, updatedAt: 1, owner: 1, shared: { $size: { $ifNull: ['$sharedWith', []] } }, size: { $binarySize: '$bytes' } } },
     ]);
-    res.json(rows);
+    const names = new Map((await User.find({ _id: { $in: rows.map(row => row.owner) } }).select('name').lean()).map(row => [String(row._id), row.name]));
+    res.json(rows.map(({ owner, shared, ...row }) => owner.equals(req.user._id) ? { ...row, shared } : { ...row, from: names.get(String(owner)) ?? 'School' }));
   });
   router.post('/files', async (req, res) => {
     const { name, type, content } = req.body ?? {};
@@ -210,7 +226,7 @@ export function workspaceRoutes(User) {
   });
   router.get('/files/:id', async (req, res) => {
     if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.sendStatus(404);
-    const file = await PersonalFile.findOne({ _id: req.params.id, owner: req.user._id }).select('+bytes');
+    const file = await PersonalFile.findOne({ _id: req.params.id, $or: [{ owner: req.user._id }, { sharedWith: req.user._id }] }).select('+bytes');
     if (!file) return res.sendStatus(404);
     if (req.query.preview !== '1' || file.type === 'application/octet-stream') res.attachment(file.name);
     res.type(file.type);
