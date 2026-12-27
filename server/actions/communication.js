@@ -8,7 +8,7 @@ import { balances } from './finance.js';
 
 export const mailReady = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && process.env.MAIL_FROM);
 export async function sendMail(list, subject, text) {
-  if (!mailReady()) fail('Email is not connected yet. Add SMTP_HOST, SMTP_USER, SMTP_PASS and MAIL_FROM in the hosting settings.', 503);
+  if (!mailReady()) fail('Email is not connected yet. Add SMTP_PASS, the mailbox password, in the hosting settings.', 503);
   const port = Number(process.env.SMTP_PORT || 587), transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465, requireTLS: port !== 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });
   const done = []; try { for (const row of list) try { await transport.sendMail({ from: process.env.MAIL_FROM, to: row.phone, subject, text: text(row) }); done.push({ ...row, status: 'Sent' }); } catch (error) { done.push({ ...row, status: 'Failed', notes: String(error.code || error.name) }); } } finally { transport.close(); } return done;
 }
