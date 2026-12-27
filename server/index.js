@@ -1,3 +1,4 @@
+import './mail-defaults.js';
 import express from 'express';
 import { School, workspaceRoutes, recordActivity } from './workspace.js';
 import { acceptsOrigin } from './origin.js';
