@@ -39,6 +39,7 @@ export const Session = mongoose.model('Session', new mongoose.Schema({
   digest: { type: String, required: true, unique: true },
   userId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
   version: { type:Number, default:0 },
+  demo: { type:Boolean },
   agent: { type:String, maxlength:300 },
   ip: { type:String, maxlength:60 },
   expiresAt: { type: Date, required: true, expires: 0 },

@@ -18,6 +18,8 @@ const applicationIcons = {
 const layoutIcons = Object.fromEntries(layoutOptions.map(({ id, icon }) => [id, icon]));
 const layoutBranch = 'Main/Layouts';
 
+// Pages about a person's own sign in; a demo visitor has none.
+const ownPages = ['security', 'otp', 'sessions', 'lock'];
 export function SidebarMenu({ user, modules, view, go, layout, setDisplay, openSchools, openTopMenu }) {
   const t = useWords();
   const [expanded, setExpanded] = useState({});
@@ -66,10 +68,11 @@ export function SidebarMenu({ user, modules, view, go, layout, setDisplay, openS
     const add = route.endsWith('+');
     const key = route.replace(/\+$/, '');
     if (['accounts','roles','deletion-requests'].includes(key) && (!admin || !allowed(user,{accounts:'users',roles:'roles','deletion-requests':'deletionRequests'}[key]))) return null;
+    if (add && user.demo) return null;
     if (add && !admin && !(user.role === 'teacher' && key === 'results')) return null;
     if (key.startsWith('s/')) {
       const screen = screens[key.slice(2)];
-      if (!screen || (screen.adminOnly && !admin) || (screen.on && !modules.includes(screen.on)) || (screen.roles && !screen.roles.includes(user.role))) return null;
+      if (!screen || (screen.adminOnly && (!admin || user.demo)) || (user.demo && ownPages.includes(key.slice(2))) || (screen.on && !modules.includes(screen.on)) || (screen.roles && !screen.roles.includes(user.role))) return null;
       return { key, add, status, label };
     }
     if (key.startsWith('set/')) return admin && allowed(user, 'settings') && settingsForms[key.slice(4)] ? { key, label } : null;

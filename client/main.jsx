@@ -220,7 +220,7 @@ function fullPage(user, key, add, target) {
   const family = ['student', 'parent'].includes(user.role);
   const page = { attendance: family ? 'attendance-history' : 'student-attendance', results: add ? 'marks-entry' : 'exam-results', payments: family ? 'my-fees' : 'fee-collection', fees: family ? 'my-fees' : 'due-reports', admissions: 'admissions', homework: 'homework', library: 'library-books', timetable: user.role === 'teacher' ? 'teacher-timetable' : 'class-timetable', loans: 'return-books', transport: 'routes', exams: 'exams', announcements: 'announcements', invoices: 'invoices', submissions: family ? '' : 'homework-check' }[key];
   const screen = page && screens[page];
-  if (!screen || (screen.adminOnly && user.role !== 'admin') || (screen.roles && !screen.roles.includes(user.role))) return key;
+  if (!screen || (screen.adminOnly && (user.role !== 'admin' || user.demo)) || (screen.roles && !screen.roles.includes(user.role))) return key;
   return 's/' + page;
 }
 
@@ -305,7 +305,7 @@ function Workspace({ user, onLogout, onUserChange }) {
     catch (err) { setError(err.message); }
   }
   if (locked) return <LockScreen user={user} unlock={() => lock(false)} logout={() => { lock(false); logout(); }} />;
-  return <SettingsContext.Provider value={{ settings, reloadSettings, reloadWords }}><Words.Provider value={words}><div className={'layout ' + layout} dir={layout === 'rtl' || rtlWords ? 'rtl' : 'ltr'}>
+  return <SettingsContext.Provider value={{ settings, reloadSettings, reloadWords }}><Words.Provider value={words}>{user.demo && <div className="demo-bar" role="note"><span>You are looking at a <strong>demo school</strong> with sample data. Nothing can be changed.</span><button type="button" onClick={() => api('auth/logout', 'POST', {}).finally(() => location.assign('/'))}>Exit demo</button></div>}<div className={'layout ' + layout} dir={layout === 'rtl' || rtlWords ? 'rtl' : 'ltr'}>
     {nav && <button type="button" className="sidebar-backdrop" aria-label="Close school menu" onClick={() => setNav(false)} />}
     <aside id="school-sidebar" className={'preskool-sidebar' + (nav ? ' open' : '')}><div className="sidebar-brand"><Brand />
       <button type="button" className="sidebar-compact-toggle" aria-pressed={layout === 'mini'} aria-label="Toggle compact sidebar" onClick={() => setDisplay(layout === 'mini' ? 'default' : 'mini')}><Icon name={layout === 'mini' ? 'panelCompact' : 'menu'} /></button>
@@ -369,7 +369,9 @@ function App() {
   const [user, setUser] = useState(undefined);
   const [error, setError] = useState('');
   useEffect(() => {
-    api('auth/me').then(setUser, err => {
+    // The demo link opens the sample school without a login. A person who is signed in keeps their own account.
+    const demo = location.pathname === '/demo'; if (demo) history.replaceState(null, '', '/' + location.hash);
+    api('auth/me').catch(err => { if (demo && err.status === 401) { localStorage.removeItem('school-campus'); return api('auth/demo', 'POST', {}); } throw err; }).then(setUser, err => {
       if (err.status !== 401) setError(err.message);
       setUser(null);
     });

@@ -9,6 +9,7 @@ import { Session, User } from "./db.js";
 import { AdminRole } from "./admin-models.js";
 import { systemRoles } from "../administration.js";
 import { noteLogin } from "./login-events.js";
+import { demoOpen, demoUser } from "./demo.js";
 
 const scrypt = promisify(derive);
 // Changed by the Security Policy page; these are the defaults.
@@ -53,6 +54,7 @@ export const publicUser = (user) => ({
   studentIds: user.studentIds,
   schoolId: user.schoolId ?? null,
   access: user.access,
+  ...(user.demo ? { demo: true } : {}),
 });
 export async function loadAccess(user) {
   if (!user || (user.status && user.status !== "Active")) return false;
@@ -158,7 +160,11 @@ export function createRequireUser({ Users = User, Sessions = Session } = {}) {
         digest: digest(token),
         expiresAt: { $gt: new Date() },
       }));
-    req.user = session && (await Users.findById(session.userId));
+    if (session?.demo && (await demoOpen())) {
+      req.user = demoUser();
+      return next();
+    }
+    req.user = session && !session.demo && (await Users.findById(session.userId));
     if (req.user && (session.version || 0) !== (req.user.sessionVersion || 0))
       req.user = null;
     if (!(await loadAccess(req.user)))
@@ -169,6 +175,14 @@ export function createRequireUser({ Users = User, Sessions = Session } = {}) {
   };
 }
 export const requireUser = createRequireUser();
+export async function openDemo(req, res) {
+  if (!(await demoOpen()))
+    return res.status(404).json({ message: "The demo is closed at the moment." });
+  const token = randomBytes(32).toString("hex"), duration = 2 * 60 * 60 * 1000, user = demoUser();
+  await Session.create({ digest: digest(token), userId: user._id, demo: true, expiresAt: new Date(Date.now() + duration) });
+  res.cookie(cookie, token, { ...options, maxAge: duration });
+  res.json(publicUser(user));
+}
 export async function logout(req, res) {
   const token = readToken(req);
   if (token) await Session.deleteOne({ digest: digest(token) });

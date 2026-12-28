@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { dailyBackup } from './backup.js';
+import { demoGuard } from './demo.js';
 import { deviceRoutes } from './device.js';
 import { frontendDirectory } from './frontend.js';
 import { catalog, roles } from '../catalog.js';
@@ -20,7 +21,7 @@ import { settingsForms, privateFields } from '../modules/index.js';
 import { Attachment, platformRoutes, Setting, settingValue } from './platform.js';
 import { readFields, updateOf } from './records.js';
 import { after, before, removed as cleared } from './effects.js';
-import { hashPassword, login, logout, policy, publicUser, requireUser, loadAccess } from './auth.js';
+import { hashPassword, login, logout, openDemo, policy, publicUser, requireUser, loadAccess } from './auth.js';
 import { administrationRoutes } from './administration.js';
 import { allowed } from '../administration.js';
 import { verificationRoutes, validUsername } from './verification.js';
@@ -52,9 +53,11 @@ app.get('/api/health', (_req, res) => {
 });
 app.post('/api/auth/login', rateLimit({ windowMs: 15 * 60_000, limit: () => policy.attempts, skipSuccessfulRequests: true, keyGenerator: req => clientIp(req) || 'unknown', message: { message: 'Too many attempts. Try again later.' } }), login);
 app.post('/api/auth/logout', logout);
+app.post('/api/auth/demo', rateLimit({ windowMs: 15 * 60_000, limit: 40, keyGenerator: req => clientIp(req) || 'unknown', message: { message: 'Too many attempts. Try again later.' } }), openDemo);
 app.use('/api/auth', verificationRoutes({User,Session}));
 app.use('/api/public', rateLimit({ windowMs: 60_000, limit: 120, keyGenerator: req => clientIp(req) || 'unknown', message: { message: 'Too many requests. Try again in a minute.' } }), publicRoutes());
 app.use('/api', requireUser);
+app.use('/api', demoGuard);
 app.use('/api', maintenance);
 app.use('/api/admin', administrationRoutes({ User, Session, models }));
 app.use('/api/workspace', (req,res,next) => {
@@ -200,7 +203,7 @@ app.use('/api/records/:collection', async (req, res, next) => {
 });
 
 app.get('/api/records/:collection', async (req, res) => {
-  const { key, model, scope } = req.record; const hidden = req.user.role !== 'admin' && privateFields[key];
+  const { key, model, scope } = req.record; const hidden = (req.user.role !== 'admin' || req.user.demo) && privateFields[key];
   res.json(await model.find(scope).select(hidden ? hidden.map(name => '-' + name).join(' ') : '').sort({ createdAt: -1 }));
 });
 
