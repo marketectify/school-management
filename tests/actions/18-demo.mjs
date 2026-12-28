@@ -1,0 +1,1 @@
+export default async ({ app, ok }) => { const answer = await fetch(app.url + '/api/auth/demo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); ok(answer.status === 404 && !answer.headers.get('set-cookie'), 'no demo in a school with real students ' + answer.status); };

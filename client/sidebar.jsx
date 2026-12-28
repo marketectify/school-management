@@ -69,7 +69,7 @@ export function SidebarMenu({ user, modules, view, go, layout, setDisplay, openS
     if (add && !admin && !(user.role === 'teacher' && key === 'results')) return null;
     if (key.startsWith('s/')) {
       const screen = screens[key.slice(2)];
-      if (!screen || (screen.adminOnly && !admin) || (screen.on && !modules.includes(screen.on)) || (screen.roles && !screen.roles.includes(user.role))) return null;
+      if (!screen || (screen.adminOnly && (!admin || user.demo)) || (screen.on && !modules.includes(screen.on)) || (screen.roles && !screen.roles.includes(user.role))) return null;
       return { key, add, status, label };
     }
     if (key.startsWith('set/')) return admin && allowed(user, 'settings') && settingsForms[key.slice(4)] ? { key, label } : null;
