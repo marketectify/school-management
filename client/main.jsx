@@ -305,7 +305,7 @@ function Workspace({ user, onLogout, onUserChange }) {
     catch (err) { setError(err.message); }
   }
   if (locked) return <LockScreen user={user} unlock={() => lock(false)} logout={() => { lock(false); logout(); }} />;
-  return <SettingsContext.Provider value={{ settings, reloadSettings, reloadWords }}><Words.Provider value={words}>{user.demo && <div className="demo-bar" role="note"><span>You are looking at a <strong>demo school</strong> with sample data. Nothing can be changed.</span><button type="button" onClick={() => api('auth/logout', 'POST', {}).finally(() => location.assign('/'))}>Exit demo</button></div>}<div className={'layout ' + layout} dir={layout === 'rtl' || rtlWords ? 'rtl' : 'ltr'}>
+  return <SettingsContext.Provider value={{ settings, reloadSettings, reloadWords }}><Words.Provider value={words}>{user.demo && <div className="demo-bar" role="note"><span>You are looking at a <strong>demo school</strong> with sample data. Nothing can be changed.</span><button type="button" onClick={() => api('auth/logout', 'POST', {}).finally(() => location.assign('/login'))}>Log in</button></div>}<div className={'layout ' + layout} dir={layout === 'rtl' || rtlWords ? 'rtl' : 'ltr'}>
     {nav && <button type="button" className="sidebar-backdrop" aria-label="Close school menu" onClick={() => setNav(false)} />}
     <aside id="school-sidebar" className={'preskool-sidebar' + (nav ? ' open' : '')}><div className="sidebar-brand"><Brand />
       <button type="button" className="sidebar-compact-toggle" aria-pressed={layout === 'mini'} aria-label="Toggle compact sidebar" onClick={() => setDisplay(layout === 'mini' ? 'default' : 'mini')}><Icon name={layout === 'mini' ? 'panelCompact' : 'menu'} /></button>
@@ -369,9 +369,15 @@ function App() {
   const [user, setUser] = useState(undefined);
   const [error, setError] = useState('');
   useEffect(() => {
-    // The demo link opens the sample school without a login. A person who is signed in keeps their own account.
-    const demo = location.pathname === '/demo'; if (demo) history.replaceState(null, '', '/' + location.hash);
-    api('auth/me').catch(err => { if (demo && err.status === 401) { localStorage.removeItem('school-campus'); return api('auth/demo', 'POST', {}); } throw err; }).then(setUser, err => {
+    // The address opens the sample school straight away, to look only. Accounts sign in at /login.
+    // Once the main school holds a real student the server closes the sample school and the sign-in page is back by itself.
+    const link = location.pathname === '/demo', sign = location.pathname === '/login' || /[?&]auth_/.test(location.search);
+    if (link) history.replaceState(null, '', '/' + location.hash);
+    api('auth/me').then(account => sign && account.demo ? null : account).catch(async err => {
+      if (sign || err.status !== 401) throw err;
+      try { const guest = await api('auth/demo', 'POST', {}); localStorage.removeItem('school-campus'); return guest; }
+      catch (closed) { throw closed.status === 404 && !link ? err : closed; }
+    }).then(setUser, err => {
       if (err.status !== 401) setError(err.message);
       setUser(null);
     });
@@ -379,7 +385,7 @@ function App() {
   if (user === undefined) return <main className="content" role="status">Opening school management…</main>;
   return user ? <Workspace user={user} onLogout={() => setUser(null)} onUserChange={account=>setUser(previous=>({...previous,...account}))} /> : <>
     {error && <p className="startup-error error" role="alert">{error}</p>}
-    <React.Suspense fallback={<main className="content" role="status">Opening sign in…</main>}><Authentication onLogin={account => { setError(''); setUser(account); }} /></React.Suspense>
+    <React.Suspense fallback={<main className="content" role="status">Opening sign in…</main>}><Authentication onLogin={account => { setError(''); if (location.pathname === '/login') history.replaceState(null, '', '/' + location.hash); setUser(account); }} /></React.Suspense>
   </>;
 }
 
