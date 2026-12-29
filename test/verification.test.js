@@ -517,6 +517,40 @@ test("existing local Google linking needs email code and preserves the school ro
     assert.equal(people[0].googleSub, "google-subject-123");
     assert.equal(sessions.length, 1);
   }));
+test("Google never signs in an account that has two step sign in on", async () =>
+  fixture(async ({ call, User, people, sessions }) => {
+    await User.create({
+      name: "School Owner",
+      email: "google@example.com",
+      username: "owner.demo",
+      role: "admin",
+      status: "Active",
+      totpOn: true,
+      passwordHash: await hashPassword(signup.password),
+    });
+    const visit = async () => {
+      const start = await call("/google/start"),
+        state = new URL(start.headers.get("location")).searchParams.get("state"),
+        cookie = start.headers.get("set-cookie").split(";")[0];
+      const response = await call(
+        "/google/callback?state=" + state + "&code=code",
+        undefined,
+        { cookie },
+      );
+      return response.headers.get("location");
+    };
+    const target = new URL(await visit(), "http://local");
+    assert.equal(target.searchParams.get("auth_kind"), "google-link");
+    const result = await call("/google/verify", {
+      token: target.searchParams.get("auth_flow"),
+      code: "012345",
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.data.user, undefined);
+    assert.equal(people[0].googleSub, "google-subject-123");
+    assert.equal(await visit(), "/?auth_notice=two_step");
+    assert.equal(sessions.length, 0);
+  }));
 test("sessions record the credential version used to authenticate", async () => {
   const recorded = [];
   let cookieValue;

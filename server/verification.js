@@ -376,6 +376,8 @@ export function verificationRoutes({
             "/?auth_notice=" +
               (linked.status === "Pending" ? "pending" : "inactive"),
           );
+        // Google does not ask for the two step code, so these accounts sign in with password and code.
+        if (linked.totpOn) return res.redirect("/?auth_notice=two_step");
         await session(req, res, linked, { Users: User, Sessions: Session });
         return res.redirect("/");
       }
@@ -462,6 +464,11 @@ export function verificationRoutes({
         pending: true,
         message:
           "Email verified. This account needs administrator approval before it can sign in.",
+      });
+    if (updated.totpOn)
+      return res.json({
+        message:
+          "Google is connected. Two step sign in is on, so sign in with your password and code.",
       });
     await session(req, res, updated, { Users: User, Sessions: Session });
     res.json({ user: publicUser(updated) });
