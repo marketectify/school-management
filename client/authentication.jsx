@@ -281,7 +281,9 @@ export default function Authentication({ onLogin }) {
           ? "Your account is awaiting administrator approval."
           : n === "password_changed"
             ? "Password changed. Sign in again with your new password."
-            : "This account is not active. Contact your administrator.",
+            : n === "two_step"
+              ? "Two step sign in is on for this account. Sign in with your password and code."
+              : "This account is not active. Contact your administrator.",
       );
     if (
       [
